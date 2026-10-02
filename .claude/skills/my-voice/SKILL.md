@@ -178,6 +178,19 @@ warmth line; a reply never climbs into the reducer's formality.
   on purpose. Every launch-shaped piece carries a limit stated as a plain
   fact ("Vue 3 only. One page of rules."); it is what makes the numbers
   believable.
+- **Leave the rough in. Polish is a tell.** Uniform number formatting, every
+  paragraph the same weight, punctuation tidied everywhere: that combination
+  is what reads as machine-made, whatever the words say. Two kinds of rough,
+  and they behave differently. FREE: inconsistent number formatting (20M on
+  one line, 20 M on the next), a trailing ellipsis, a comma splice, "cause"
+  for "because", a two-sentence paragraph beside a five-sentence one. These
+  cost the reader nothing and buy credibility, so leave them. COSTLY: a
+  factual error, broken agreement in a sentence stating a number, a dangling
+  pronoun, a claim the source does not support. Each hands a hostile reader
+  something to quote back, and one of them undoes the rest. The test is "can
+  this be quoted against me", never "is this tidy". An editing pass that
+  normalizes the free kind hands back something flatter than the draft it
+  started from.
 - **Posts breathe. Never one paragraph.** Anything past two sentences
   breaks into short paragraphs separated by a blank line, one idea each,
   the way the approved launch thread does. A 400-character block reads as
