@@ -1,6 +1,6 @@
 ---
 name: write-prose
-description: ALWAYS use when writing or editing any prose for this project. Docs pages, blog posts, launch copy, commit messages, reports, and replies to the user. Not an on-request pass. Draft, then run every pass below before calling the text done, including when nobody asked you to shorten anything. Covers the cut list, the claim check, vocabulary, sentence length, the two reference bugs that cutting creates, and the verify loop.
+description: ALWAYS use when writing or editing any prose for this project. Docs pages, blog posts, launch copy, commit messages, reports, and replies to the user. Not an on-request pass. Draft, then run every pass below before calling the text done, including when nobody asked you to shorten anything. Read the register section first, because copy written in someone else's voice is linted differently from reference prose. Covers register, the cut list, the claim check, leaving rough in, vocabulary, sentence length, the reference bugs that cutting creates, and the verify loop.
 ---
 
 # write-prose
@@ -16,6 +16,47 @@ pass 2 ships.
 Where this sits next to the other skills: `ste-expression` has the sentence
 rules, `write-article` has titles and structure, `my-voice` has the public
 register. This one has the cut list and the verify loop.
+
+## First: what is this for
+
+The passes are calibrated for reference prose. Docs pages, guides, reports,
+commit messages. Those come out clean, zero findings.
+
+Copy written in the user's voice is a different job. A Reddit reply, an X
+post, a comment in a thread. Running the linter over those strips the exact
+things that make them sound like a person. You hand back something flatter
+than what you were given. Draft those against `my-voice`. Use the cut list
+as judgement rather than as a gate, and do not lint them.
+
+The signal that you got this wrong: your draft is tidier than the author's
+and reads worse.
+
+## Leave the rough in
+
+Polish is itself a tell. Uniform number formatting, every paragraph at the
+same weight, punctuation tidied everywhere. Typed prose is lumpy, and
+smoothing it is how a human draft turns machine-made.
+
+Rough text behaves differently depending on which kind it is.
+
+**Free.** Inconsistent number formatting, `20M` on one line and `20 M` on
+the next. A trailing ellipsis. A comma splice. "Cause" for "because". A
+two-sentence paragraph beside a five-sentence one. These cost the reader
+nothing and buy credibility, so leave them alone.
+
+**Costly.** A factual error. Broken agreement in a sentence that states a
+number. A dangling pronoun. A claim the source does not support. Each gives
+a hostile reader something to quote back, and one of them undoes the rest of
+the piece.
+
+The test to apply is "can this be quoted against the author", rather than
+"is this tidy". Fix the second kind, leave the first.
+
+## Rhythm
+
+Vary paragraph length deliberately. Three sentences, then one, then four. A
+draft with every paragraph at the same weight reads as generated whatever
+the words are.
 
 One full run on `docs_v2/engine.md` took 1293 words to 779 and 50 lint
 findings to 0. Mean sentence went from 13.6 words to 10.1. Every claim,
@@ -92,7 +133,14 @@ The honest numbers.
 
 ```text
 Falsifiable:   To be clear,   The short version,   TL;DR
+Being straight about what that buys:
+Now the part that took the most thought,
+And here's the bit that shows
 ```
+
+The second group is the hard one. Those get generated while explaining
+something rather than while posturing, so they feel earned. They are not.
+Check every paragraph opener in a draft that explains anything.
 
 **Flourish.** A metaphor arriving after the precise sentence already made
 the point.
@@ -117,6 +165,12 @@ Keep the second half.
 **Grid restatement.** A table repeating the prose on both sides of it. One
 table's rows fit in two clauses and read better.
 
+**Compressed forward.** A sentence summarising something the piece explains
+later. One line in a reply tried to state two-tier behaviour four paragraphs
+before the tiers were introduced. Every edit after that made it longer and
+muddier, and the fix was deleting the sentence. If a claim needs machinery
+the reader does not have yet, move it down or cut it.
+
 ## Pass 3: the claim under the sentence
 
 A sentence can be clean and still false. Reduction is when to test the
@@ -130,6 +184,16 @@ something else.
 When a sentence pairs a scenario with a number, open the benchmark and
 confirm it measures that scenario. Replace the scenario or replace the
 number. Never keep a weld you have not opened.
+
+Read the source, not the docs page. A docs page can be wrong, and the same
+figure can appear twice across pages with different values: one page said
+~95 MB of typed arrays where the measured table said 89.48 MB. Two pages
+disagreeing is itself a finding to report.
+
+Correcting someone is the moment to check hardest. A correction can be right
+and still incomplete, which reads as evasion. "That counts edges, not
+computations" was true and still left "so why does that help" unanswered.
+The answer was in a function I had not read.
 
 ## Pass 4: the reader's word
 
