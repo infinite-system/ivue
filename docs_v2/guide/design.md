@@ -109,8 +109,8 @@ Logic reuse and decorator friction with TypeScript piled on top. The
 problems that drove people off classes are binding, per-instance cost and
 reactive inheritance. Those are the ones the
 [grid above](#the-problems-ivue-solves) closes. ivue also avoids the two
-mistakes that doomed the earlier attempts: **no decorators**, and **no class
-as component**.
+mistakes that doomed the earlier attempts: **state needs no decorator**, and
+**a class is no component**.
 
 ## Class ≠ component
 
@@ -127,8 +127,9 @@ ivue's first decision undoes exactly that:
 
 ## Work with JavaScript's grain
 
-The old attempts fought the language. ivue works with it, and uses no
-decorators. State is a getter returning `ref()` or `computed()`. A one-time prototype
+The old attempts fought the language. ivue works with it. State is a getter
+returning `ref()` or `computed()`, with no decorator on it. The one decorator
+ivue has, [`@cached`](/guide/static), is for a value that is worked out once. A one-time prototype
 rewrite replaces a compile-time macro. Instances stay plain instead of each
 one getting a proxy.
 
@@ -154,18 +155,18 @@ ivue runs *on* composables. They are the building blocks inside classes:
 
 ```vue
 <script setup lang="ts">
-import { Reactive } from 'ivue'
+import { cached, Reactive } from 'ivue'
 import { useMouse } from '@vueuse/core'
 
 class $Pointer {
-  protected get $mouse() {
+  @cached protected get mouse() {
     return useMouse() // a composable, hosted
   }
   get x() {
-    return this.$mouse.x // cached ref
+    return this.mouse.x // cached ref
   }
   get y() {
-    return this.$mouse.y // cached ref
+    return this.mouse.y // cached ref
   }
 }
 const Pointer = Reactive($Pointer)

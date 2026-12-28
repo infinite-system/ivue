@@ -1,6 +1,6 @@
 ---
 title: Namespace Pattern
-description: A capability needs one canonical object, one mutable class slot, and late dependency reads — the invariant beneath Reactive() and Static(), from ivue's canonical form down to the smallest wrapper-less shape and out to Node capability classes.
+description: A capability needs one canonical object, one mutable class slot, and late dependency reads — the invariant beneath Reactive(), from ivue's canonical form down to the smallest wrapper-less shape and out to Node capability classes.
 relatedPosts: [module-level-state, bulletproof-class-modules, circular-imports-dissolved]
 ---
 
@@ -24,17 +24,9 @@ export namespace BaseElement {
 
 Consumers always construct `new BaseElement.Class()`, and because
 `Class` is a mutable binding, a kernel or a test can later compose the
-slot without changing a single consumer. When the class also declares
-**static members**, the anchor wraps them once, at definition —
-[the anchor rule](/guide/static):
-
-```ts
-export namespace Settings {
-  export const $Class = Static($Settings); // anchor — statics wrapped once
-  export let Class = Reactive($Class); // in-place — Class === $Class
-  export type Instance = typeof Class.Instance;
-}
-```
+slot without changing a single consumer. A class with statics is published
+the same way. Where its constants go is on
+[Statics & @cached](/guide/static).
 
 This page is about what sits *underneath* those forms. The namespace
 pattern begins below ivue: it does not require Vue, refs, `Reactive()`,
@@ -75,12 +67,9 @@ Orders.Class.submit(orderId);
 ```
 
 `Orders` remains stable while `Orders.Class` may change during boot or a
-test. That replaceability is the whole invariant — the adapters are
-**additive, not constitutive**: [`Static()`](/guide/static) joins when
-methods must survive detachment as callbacks (and adds `$`-cached
-getters); `Reactive()` joins when instances need Vue reactivity. And an
-ordinary class export, with no namespace, is sufficient when nothing
-ever needs to replace or compose the class.
+test. That replaceability is the whole invariant. `Reactive()` joins when
+instances need Vue reactivity. An ordinary class export, with no namespace, is
+sufficient when nothing ever needs to replace or compose the class.
 
 ## The JavaScript form exposes the primitive
 
@@ -127,12 +116,9 @@ which property is the foundation and which property is the selection.
 
 Most backend modules are collections of functions. A static capability class
 keeps that allocation-free shape while adding inheritance, `super`, and a
-replaceable class address. The [`Static()`](/guide/static) adapter makes
-its methods safe to retain as callbacks:
+replaceable class address:
 
 ```ts
-import { Static } from 'ivue/extras';
-
 class $Users {
   static find(userId: string) {
     return database.users.find(userId);
@@ -140,7 +126,7 @@ class $Users {
 }
 
 export namespace Users {
-  export const $Class = Static($Users); // anchor — statics wrapped once
+  export const $Class = $Users; // raw — children `extends` this
   export let Class = $Class; // selected — kernels and tests swap this
 }
 ```
@@ -172,7 +158,7 @@ class $Orders {
 }
 
 export namespace Orders {
-  export const $Class = Static($Orders); // anchor — it declares statics
+  export const $Class = $Orders;
   export let Class = $Class;
 }
 ```
@@ -199,11 +185,10 @@ A method body is late for the same reason. A named getter earns its place when
 the dependency appears throughout the class or belongs in the capability's
 readable anatomy.
 
-## Objection models use the namespace without `Static()`
+## Objection models use the same namespace
 
 Objection models are stateful instance constructors with a framework-owned
-static protocol. Give them the namespace's late selection point, but leave
-their static methods untouched:
+static protocol. Give them the namespace's late selection point:
 
 ```ts
 // User.model.ts
@@ -352,12 +337,11 @@ If a path or `lazyImport()` remains necessary, it identifies an eager module
 edge outside the relation getter. Isolate that decorator, initializer, factory,
 or side effect instead of making loader indirection the default model grammar.
 
-Do not pass Objection models through `Static()`. Objection creates instances,
-owns inherited static behavior, and may create specialized model subclasses.
-Call model statics as members—`Users.Class.query()`—and reserve `Static()` for
-stateless capability classes whose methods escape as callbacks.
+Objection creates instances, owns inherited static behavior, and may create
+specialized model subclasses. Call model statics as members:
+`Users.Class.query()`.
 
-## Retained handlers choose a class generation
+## A handler calls the static on its class
 
 Static methods are ordinary JavaScript functions. Calling one as a member
 supplies the selected class as `this`:
@@ -366,24 +350,8 @@ supplies the selected class as `this`:
 Orders.Class.submit(userId);
 ```
 
-Passing a method detached from the raw class declaration does not
-preserve that receiver — which is why the raw class stays
-module-private and the published anchor is `Static()`-wrapped: its
-methods bind on first read, so direct registration is safe.
-Registration reads the **selection**, so the retained callback belongs
-to the composed class, not merely the foundation:
-
-```ts
-router.post('/orders', Orders.Class.submit);
-```
-
-The retained function belongs to the class selected during route
-registration. Boot composition therefore finishes before callbacks escape.
-After an edit, the Node process owner restarts and registers callbacks from one
-fresh generation.
-
-A forwarding closure is still available when an application deliberately
-changes providers while the process remains live:
+A method passed on by itself loses that receiver, and `this` in it is
+`undefined`. A route therefore gets an arrow:
 
 ```ts
 router.post('/orders', (request) =>
@@ -391,13 +359,12 @@ router.post('/orders', (request) =>
 );
 ```
 
-That live-read behavior is optional. It is not the default Node development
-contract.
+The arrow reads `Orders.Class` at each request. A class selected after the
+route was registered is the one that answers.
 
-ivue provides a stronger instance-method contract on the frontend.
-`Reactive()` turns instance methods into lazily bound, referentially stable
-functions. `Static()` applies the smaller static equivalent to backend
-capability classes. Each adapter retains only its runtime's required behavior.
+Instance methods of a `Reactive()` class need no arrow. `Reactive()` binds each
+one to its instance at the first read, and `box.grow` is the same function at
+every read.
 
 ## What the pattern removes from DI
 
@@ -412,7 +379,7 @@ features:
 | Provider selection | `Orders.Class = SelectedOrders` |
 | Dependency resolution | `static get Orders() { return Orders.Class; }` |
 | Invocation | native static member call |
-| Boot-time composition | a kernel assigns `Static(SelectedClass)` once |
+| Boot-time composition | a kernel assigns the composed class once |
 
 There is no string token, decorator, reflection metadata, provider array, or
 second runtime object graph. The module graph names the capability. The getter
@@ -425,14 +392,12 @@ multiple providers must coexist.
 
 ## A kernel composes the selected class
 
-The kernel retains the anchor and applies extensions from that
-foundation on every seal. Extensions declare new members, so the
-composed result passes through `Static()` at installation — the same
-line every seam swap writes:
+The kernel keeps `$Class` and applies extensions from that foundation on every
+seal:
 
 ```ts
 function composeOrders() {
-  let SelectedOrders = Orders.$Class; // the immutable anchor
+  let SelectedOrders = Orders.$Class; // the immutable foundation
 
   SelectedOrders = class AuditedOrders extends SelectedOrders {
     static submit(userId: string) {
@@ -441,7 +406,7 @@ function composeOrders() {
     }
   };
 
-  Orders.Class = Static(SelectedOrders); // installation wraps
+  Orders.Class = SelectedOrders;
 }
 ```
 
@@ -449,7 +414,7 @@ Static `super.submit()` retains the derived class as `this`. The base method's
 `this.Users` therefore continues to resolve through the final selected class.
 
 A complete kernel starts from `$Class`, gathers every extension, and
-calls `Static()` once on the composed result. It never extends an
+installs the result once. It never extends an
 already selected result during a repeated seal — and it never extends
 the mutable `Class` slot, whose value is an eager snapshot away from
 load-order drift.
@@ -467,16 +432,15 @@ class $Notification {
 }
 
 export namespace Notification {
-  export const $Class = Static($Notification); // anchor
+  export const $Class = $Notification; // foundation
   export let Class = $Class; // selection
 }
 
 class $ErrorNotification extends Notification.$Class {}
 ```
 
-Here `$Class` is the immutable contract for declared inheritance —
-already wrapped, so `$ErrorNotification` inherits working binding and
-`$`-caches bare. `Class` is the runtime selection used for invocation.
+Here `$Class` is the immutable contract for declared inheritance. `Class` is
+the runtime selection used for invocation.
 When every extension goes through the kernel, the kernel may retain the base
 privately instead.
 
@@ -486,13 +450,9 @@ The forms are additive:
 |---|---|
 | Ordinary class | no namespace required |
 | Replaceable class | `const $Class = $X` + `let Class = $Class` |
-| Static members (binding + `$`-caches) | `const $Class = Static($X)` + `let Class = $Class` |
 | Vue class reactivity | `const $Class = $X` + `let Class = Reactive($Class)` + `Instance` |
-| Both — statics AND instances | `const $Class = Static($X)` + `let Class = Reactive($Class)` + `Instance` |
 
-The rule that decides between rows is visible in the class body:
-**declare static members → wrap the anchor.** The `Static()` call
-appears exactly where there is something for it to transform.
+Statics change nothing in this table.
 
 ## Provider choice and lifetime remain separate
 
@@ -520,9 +480,8 @@ structural contradiction valid:
 - A top-level `Other.Class` snapshot remains eager.
 - A static field initialized from `Other.Class` snapshots the provider.
 - Decorators and module side effects may still read dependencies too early.
-- A method detached from the raw class declaration still loses static
-  `this`; anchors and selections bind, raw declarations do not.
-- A selected static callback remains attached to one class generation; it does
+- A static that uses `this` and is passed on without its class has no `this`.
+- A function that holds `Orders.Class` in a variable keeps that class; it does
   not follow a later `Class` assignment.
 
 These are eager edges or genuine logical recursion. The pattern removes hidden
@@ -534,7 +493,7 @@ The shared class grammar allows each runtime to add only its required adapter:
 
 ```text
 canonical namespace object + mutable Class slot + late reads
-├── Node: Static() capability classes and process restart
+├── Node: capability classes and process restart
 ├── stateful Node: ordinary instances with explicit owners
 ├── ivue: Reactive() and Vue-facing Instance typing
 ├── plugins: boot-time class composition
@@ -544,8 +503,8 @@ canonical namespace object + mutable Class slot + late reads
 The namespace is not an ivue convention exported to Node. ivue and Node are
 different expressions generated from the same smaller invariant.
 
-[Static() — Capability Classes](/guide/static) is the shipped adapter,
-from `ivue/extras`. [Node Development by Restart](/guide/node-class-hmr)
+[Statics & @cached](/guide/static) shows a capability class in full.
+[Node Development by Restart](/guide/node-class-hmr)
 defines why the pattern stops before a custom HMR runtime.
 
 ## Reading a class's own statics
@@ -560,7 +519,7 @@ class $Tooltip {
   protected get Tooltip() {
     return Tooltip.Class as unknown as typeof $Tooltip;
   }
-  static get DWELL_SECONDS() { return 0.4; }
+  static readonly DWELL_SECONDS: number = 0.4;
   protected get dwellSeconds() {
     return this.Tooltip.DWELL_SECONDS;   // base value forever
   }
@@ -568,8 +527,8 @@ class $Tooltip {
 ```
 
 A subclass setting `0.1` still reads `0.4` through this shape. That defeats the
-reason a live (non-`$`) static getter exists: it is the setting a subclass or
-a test double overrides.
+reason the constant is a static: it is the setting a subclass or a test double
+overrides.
 
 Take the first rung that applies.
 

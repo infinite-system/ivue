@@ -101,7 +101,7 @@ hidden obligation of every class module.
 | Capability | Owner |
 |---|---|
 | Circular-import safety | Namespace getters and late method bodies |
-| Passable static callbacks | `Static()` first-read binding |
+| Static callbacks | an arrow that calls the static on its class |
 | Inheritance and `super` | Raw `$Class` declarations |
 | Plugin selection | Boot-time kernel composition |
 | Source-file watching | Existing Node development tool |
@@ -122,12 +122,12 @@ system from exploring that direction.
 The default remains smaller:
 
 ```text
-namespace + late getters + Static() + restart
+namespace + late reads + restart
 ```
 
 The [Namespace Pattern](/guide/namespace-pattern) explains the
-cross-runtime invariant. [Static() — Capability Classes](/guide/static)
-contains the working transform, tests, benchmarks, and exact scope.
+cross-runtime invariant. [Statics & @cached](/guide/static) shows where a
+class keeps its constants, and how its statics are called.
 
 ## See it running
 

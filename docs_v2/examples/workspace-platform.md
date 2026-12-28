@@ -135,7 +135,7 @@ consumers.
 - [Modules & Imports](/guide/modules) — circular imports dissolved by late reads through the namespace.
 - [Namespace Pattern](/guide/namespace-pattern) — `$Class`, `Class`, and the types derived from them.
 - [Components & Templates](/guide/components) — one template, one logic owner; the state destructure.
-- [Reactive State](/guide/state) — ref-getters, plain getters, the `$`-prefixed cache.
+- [Reactive State](/guide/state) — ref-getters, plain getters, what `@cached` keeps.
 
 ## The source
 

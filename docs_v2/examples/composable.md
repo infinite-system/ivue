@@ -1,6 +1,6 @@
 ---
 title: 'Example: Composables in classes'
-description: 'Both directions of the composable seam, live: useMouse hosted privately inside a class through a $-getter, and an undo-history class published behind a one-line useUndoHistory() composable face.'
+description: 'Both directions of the composable seam, live: useMouse hosted privately inside a class through a @cached getter, and an undo-history class published behind a one-line useUndoHistory() composable face.'
 relatedPosts: [organs-not-skeletons, derivations-are-free]
 ---
 
@@ -17,8 +17,8 @@ page runs both.
 
 ## Hosting: a composable inside a class
 
-`Pointer` hosts `useMouse` behind a protected `$`-getter: the composable is
-created once, on the first read, and cached for the life of the instance.
+`Pointer` hosts `useMouse` behind a protected `@cached` getter: the composable is
+created once, on the first read, and kept for the life of the instance.
 The public surface is two refs, `x` and `y`, plus two plain-getter
 readouts.
 
@@ -29,7 +29,7 @@ readouts.
 - **The composable is an implementation detail.** Swap `useMouse` for any
   other source of coordinates and no consumer changes.
 - **Scope-correct teardown.** The instance is constructed in setup, so
-  `$mouse` materializes inside the component's scope and its listeners are
+  `mouse` materializes inside the component's scope and its listeners are
   cleaned up on unmount.
 
 ## Publishing: a class behind a composable face
@@ -44,7 +44,7 @@ The demo edits a grocery list. Each operation records one labeled
 snapshot; undo, redo and the step rail move the history's cursor, and a
 branch you undo past is dropped by the next operation, the way every
 editor's history behaves. `GroceryList` hosts the same `UndoHistory`
-class behind a `$`-getter, which is the hosting direction again, one
+class behind a `@cached` getter, which is the hosting direction again, one
 level up.
 
 <ClientOnly>
@@ -59,10 +59,9 @@ level up.
 ## Related guide pages
 
 - [Composables & Stores](/guide/composables) — the two architectures, the
-  `$`-getter, who owns a composable's effects, publishing class logic
+  `@cached` getter, who owns a composable's effects, publishing class logic
   behind `use()`.
-- [Reactive State](/guide/state) — `$`-prefixed getters as cached
-  containers.
+- [Reactive State](/guide/state) — a composable kept with `@cached`.
 - [Lifecycle & Teardown](/guide/lifecycle-teardown) — why first touch in
   setup is what ties a composable's listeners to the component.
 

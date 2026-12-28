@@ -50,6 +50,17 @@ so constructor wiring, cached state, methods, inheritance, and private fields
 all come from one class generation. Template-only edits retain Vue's normal
 state-preserving HMR. See [Development & HMR](/guide/hmr).
 
+Add one more line. ivue has one decorator,
+[`@cached`](/guide/static), and browsers don't read the `@` yet. This tells
+Vite to compile it in development too:
+
+```ts
+export default defineConfig({
+  plugins: [vue()],
+  esbuild: { target: 'es2022' },
+});
+```
+
 ## Your first reactive class
 
 Write a normal class. Declare state as getters returning `ref()`; derive with plain getters.
@@ -123,6 +134,53 @@ you'd written refs by hand.
 The page below imports the same `Counter` class shown above:
 
 <DemoCounter />
+
+## A page with no build
+
+ivue also works from a plain script tag. Load `index.umd.js` after Vue, and the
+page has a global `ivue`:
+
+```html
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/ivue/dist/index.umd.js"></script>
+
+<div id="app">
+  <button @click="cart.add">{{ cart.count }} in {{ cart.shop.name }}</button>
+</div>
+
+<script>
+  const { Reactive, cached } = ivue;
+
+  class $Cart {
+    static CURRENCIES = ['EUR', 'NOK'];
+
+    get count() {
+      return Vue.ref(0);
+    }
+    get shop() {
+      return cached({ name: 'Oslo' });
+    }
+    add() {
+      this.count.value++;
+    }
+  }
+
+  const Cart = Reactive($Cart);
+
+  Vue.createApp({ setup: () => ({ cart: new Cart() }) }).mount('#app');
+</script>
+```
+
+This is how it differs from a project with a build:
+
+- **A value is kept by `return cached(value)`,** because a browser doesn't
+  read the `@`. The getter runs once for each instance, as one that returns
+  `Vue.ref()` does. Only a class made by `Reactive()` knows such a value.
+- **Only double braces unwrap a ref.** In a `v-if` or a prop write
+  `cart.count.value`. `v-if="cart.count"` asks about the ref itself, which is
+  always there.
+
+A class's constants are static fields here.
 
 ## What just happened
 

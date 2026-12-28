@@ -1,6 +1,6 @@
 ---
 title: Reactive State
-description: Declare state as ref-getters, derive with plain getters, memoize surgically with computed(). Covers writable computeds, stable bound methods, $-singletons, and private fields.
+description: Declare state as ref-getters, derive with plain getters, memoize surgically with computed(). Covers writable computeds, stable bound methods, @cached getters, and private fields.
 relatedPosts: [the-object-should-tell-the-truth, computed-is-a-cache, this-method-era]
 ---
 
@@ -188,28 +188,32 @@ get kind() {
 }
 ```
 
-## `$`-prefixed singletons
+## Keep a composable with `@cached` {#prefixed-singletons}
 
-A getter whose name starts with `$` is cached **whole, forever** on first access —
-ideal for "create this composable/service once per instance":
+`@cached` keeps whatever a getter returns, a ref or not. That is the place of
+"call this composable once for each instance":
 
 ```ts
+import { cached } from 'ivue'
 import { useMouse } from '@vueuse/core'
 
 class $Pointer {
-  get $mouse() {
-    return useMouse() // created once, reused
+  @cached protected get mouse() {
+    return useMouse() // called once, at the first read
   }
   get x() {
-    return this.$mouse.x
+    return this.mouse.x
   }
   get y() {
-    return this.$mouse.y
+    return this.mouse.y
   }
 }
 ```
 
-"Forever" means for that instance's owned lifetime. Component-scoped instances
+Without `@cached`, `useMouse()` would run at every read of `x`. A getter that
+returns a `ref()` doesn't need the mark: ivue keeps every ref.
+
+The value is kept as long as the instance is in use. Component-scoped instances
 need no explicit model teardown: Vue stops setup-owned effects on unmount, and
 the instance becomes collectible when nothing else retains it. The owner of a
 component-outliving model calls `$stopEffects()`, which clears these caches and

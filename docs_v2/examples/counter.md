@@ -27,7 +27,7 @@ value, two actions. `count` is a ref-getter, `double` is a plain getter — no
 
 ## Related guide pages
 
-- [Reactive State](/guide/state) — ref-getters, plain getters, the `$`-prefixed cache.
+- [Reactive State](/guide/state) — ref-getters, plain getters, what `@cached` keeps.
 - [Computed & Watch](/guide/computed-watch) — when `computed()` earns its bytes; plain `watch` versus `$watch`.
 - [Components & Templates](/guide/components) — one template, one logic owner; the state destructure.
 

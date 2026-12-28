@@ -237,7 +237,7 @@ falls out:
   Precedence is inheritance order, the one thing every reader of a
   class already understands. No merge, no priority numbers.
 - **The source is the layer's choice.** The entry's `props` is one
-  source. A settings store is another, `this.$settings.theme ?? super.theme`.
+  source. A settings store is another, `this.settings.theme ?? super.theme`.
   A URL parameter, a tenant record, an experiment bucket. Same getter
   shape, different left side. The kit decides which class sits at the
   seam; the class decides what it listens to.

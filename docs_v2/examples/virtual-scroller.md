@@ -116,7 +116,7 @@ redeploys the example automatically.
   takes effect mid-glide, and a wheel, a flick or a thumb drag never
   fights it.
 - **Capabilities, hosted.** Selection, touch and padding are their own
-  classes reached through one `$`-getter each, and they see the scroller
+  classes reached through one `@cached` getter each, and they see the scroller
   only through a small owner interface, so each has its own statics, its
   own spec and its own reason to exist.
 

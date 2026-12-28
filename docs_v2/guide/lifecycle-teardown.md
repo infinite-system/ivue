@@ -52,7 +52,7 @@ class $Player {
 
 Nothing here needs `$stopEffects()`: the component owns every effect and
 hook, and unmount cleans them all up. The same applies to composables held
-in [`$`-getters](/guide/state#prefixed-singletons) — they materialize on
+in [`@cached` getters](/guide/state#prefixed-singletons) — they materialize on
 first access, and when that first access is the component's
 [state destructure](/guide/components), their listeners bind to the
 component's scope too.

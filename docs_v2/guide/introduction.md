@@ -53,7 +53,7 @@ timer.label         // "1s", re-derived on read
 Composables are great for small, local state. Growing apps want **structure**:
 shared base behavior, overridable pieces, encapsulated internals, a clear
 "this is the model" boundary. Classes give you that natively. `extends`,
-`super`, `private`, getters and setters. ivue makes them reactive without
+`super`, `protected`, getters and setters. ivue makes them reactive without
 taking any of it away.
 
 And classes **host** composables, not replace them. Here the entire
@@ -62,21 +62,21 @@ surface is two refs:
 
 ```ts
 // Pointer.ts
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { useMouse } from '@vueuse/core';
 
 class $Pointer {
-  // the composable is an implementation detail — created once, held forever
-  protected get $mouse() {
+  // the composable is an implementation detail — called once for each pointer
+  @cached protected get mouse() {
     return useMouse();
   }
 
   // the public surface: two refs
   get x() {
-    return this.$mouse.x;
+    return this.mouse.x;
   }
   get y() {
-    return this.$mouse.y;
+    return this.mouse.y;
   }
 }
 
@@ -102,12 +102,11 @@ Live — this pad reads `{ x, y }` from a `Pointer` instance:
 
 <DemoPointer />
 
-The `$` prefix on `$mouse` is a naming signal: this getter returns a
-**cached container**. `useMouse()` runs exactly once per instance — on the
-first read of `this.$mouse` — and the engine caches the whole returned
-object for the instance's life. Every later read is a cache hit.
+`@cached` keeps what the getter returns. `useMouse()` runs at the first read
+of `this.mouse`, once for each instance, and later reads get the same object.
+See [Statics & @cached](/guide/static).
 
-`private` means what it always means: consumers of `Pointer` see `x` and
+`protected` means what it always means: consumers of `Pointer` see `x` and
 `y`, never the composable. And because the destructure runs in `setup`, the
 composable materializes inside the component's scope — Vue owns its lifetime
 and removes `useMouse`'s listeners on unmount. The full architecture — both

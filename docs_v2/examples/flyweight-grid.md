@@ -38,7 +38,7 @@ browser.
 
 - [Flyweight Pattern](/guide/flyweight) — ground truth in plain storage, reactivity as an overlay.
 - [Keyed Version Signals](/guide/keyed-version-signals) — invalidation by key at scale.
-- [Static() — Capability Classes](/guide/static) — capability classes, `$`-cached statics, the anchor.
+- [Statics & @cached](/guide/static) — where a constant lives, and a class of functions.
 - [Performance by Design](/guide/performance) — what the shape costs and does not.
 
 ## The source

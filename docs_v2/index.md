@@ -2,7 +2,7 @@
 layout: home
 title: 'ivue — Plain classes. Full reactivity. One kilobyte.'
 titleTemplate: false
-description: 'ivue turns native TypeScript classes into fine-grained Vue 3 reactivity. No proxy per instance, no decorators, no component coupling, nothing paid until first access.'
+description: 'ivue turns native TypeScript classes into fine-grained Vue 3 reactivity. No proxy per instance, no component coupling, nothing paid until first access.'
 
 features:
   - title: Native class API
@@ -14,7 +14,7 @@ features:
   - title: Store or ViewModel
     details: The same class serves as a global store, a component ViewModel, or a domain model. One mental model everywhere.
   - title: Composition API, fully compatible
-    details: Composables plug in through $-getters. The entire Vue ecosystem works inside your classes.
+    details: A composable stands behind a @cached getter. The entire Vue ecosystem works inside your classes.
   - title: TypeScript first
     details: Writable ref-getters, fully typed instances, precise inference. The type system shaped the engine's design.
 ---

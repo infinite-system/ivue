@@ -136,7 +136,7 @@ JavaScript's dynamic `super` lookup then follows the sealed chain.
 
 ## Related guide pages
 
-- [Static() — Capability Classes](/guide/static) — capability classes, `$`-cached statics, the anchor.
+- [Statics & @cached](/guide/static) — where a constant lives, and a class of functions.
 - [Inheritance & super](/guide/inheritance) — `extends $Class`, `super`, `override`.
 - [Namespace Pattern](/guide/namespace-pattern) — `$Class`, `Class`, and the types derived from them.
 

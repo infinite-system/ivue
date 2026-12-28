@@ -79,5 +79,5 @@ For the full story of why inheritance works this way, read the
 
 - [Inheritance & super](/guide/inheritance) — `extends $Class`, `super`, `override`.
 - [Namespace Pattern](/guide/namespace-pattern) — `$Class`, `Class`, and the types derived from them.
-- [Reactive State](/guide/state) — ref-getters, plain getters, the `$`-prefixed cache.
+- [Reactive State](/guide/state) — ref-getters, plain getters, what `@cached` keeps.
 

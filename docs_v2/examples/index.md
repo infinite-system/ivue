@@ -49,7 +49,7 @@ templates and Vite will update the running playground.
   levels, one instance; `total` refines through `super.total` with zero
   computeds.
 - **[Composables in classes](/examples/composable)** — both directions of
-  the seam: `useMouse` hosted privately behind a `$`-getter, and an undo
+  the seam: `useMouse` hosted privately behind a `@cached` getter, and an undo
   history class published as `useUndoHistory()`.
 - **[Pinia Store Alternative](/examples/class-store)** — a class-based alternative to
   Pinia stores; optional reactive() view, fully typed.

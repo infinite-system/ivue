@@ -1,313 +1,312 @@
 ---
-title: Static() — Capability Classes
-description: The static-side sibling of Reactive(), from ivue/extras — stateless capability classes behind a replaceable namespace slot, with lazily-bound methods and $-cached static getters, order-correct per receiver.
+title: Statics & @cached
+description: Where a class keeps its constants, tables and registries, and how @cached works a value out once for each class or instance that reads it.
 relatedPosts: [module-level-state, discovered-not-invented, the-test-is-a-subclass]
 ---
 
-# `Static()` — Capability Classes
+# Statics & `@cached`
 
-Applications are not made only of stateful models. Around them lives a
-second population: **capability classes** — stateless bags of functions
-for the file system, git commands, parsers, clipboards, clocks. They
-hold no instance state, are never constructed, and exist to be *called*
-— and swapped: by a test double, a plugin, a platform variant.
+A class has values that all its instances share: a limit, a table of names, a
+registry, a parser. In ivue they are statics of the class. A child class or a
+test can say another value there. A constant beside the class is fixed for both.
 
-`Static()` is the transform for that population — the static-side
-sibling of `Reactive()`. It ships from the separate `ivue/extras` entry
-so the primary `ivue` entry stays the bare engine:
+This page says which form each kind takes. One of them is new to most readers:
+`@cached`, a getter that is worked out once.
+
+## The form for each kind {#where-a-constant-lives}
+
+| What it is | Form |
+| --- | --- |
+| Data: a number or a table | `static readonly MAX: number = 15` |
+| Worked out from other statics, or from another class | `@cached static get NAMES()` |
+| Asked anew each time: a component's contract, or the time | `static get` |
+| One thing every class shares: a registry | `static readonly entries = new Map()` |
+| The same, when making it needs another class | `static readonly backend = new LazyShared(() => new Backend.Class())` |
+
+The last two rows have a page of their own,
+[Caches, Registries & self](/guide/caches-and-registries).
+
+### Say the wide type
 
 ```ts
-import { Static } from 'ivue/extras';
+class $Upload {
+  static readonly MAX_FILES: number = 15;
+}
+
+class $AvatarUpload extends $Upload {
+  static override readonly MAX_FILES: number = 1;
+}
 ```
 
-[Invar](/examples/invar), the terminal IDE
-[built by AI agents on ivue](/blog/agents-built-an-editor), runs its
-entire capability layer — files, git, parsers, clipboard, status — on
-this one seam shape, applied uniformly across the codebase.
+Without `: number`, TypeScript gives the field the type `15`. The child's `1`
+is then a compile error.
 
-## The shape
+### A field runs while files load
+
+A static field gets its value when its file loads. Another file may still be
+waiting for its turn. A field that reads a class from there meets `undefined`.
+A getter runs at its first read, when every file is there. So a value made from
+another class takes `@cached`.
+
+## `@cached` {#cached-static-getters}
+
+```ts
+import { cached } from 'ivue';
+
+class $Fields {
+  static readonly OWN: readonly string[] = [];
+
+  @cached static get NAMES(): string[] {
+    return ['first_name', 'last_name', ...this.OWN];
+  }
+}
+
+class $ContactFields extends $Fields {
+  static override readonly OWN: readonly string[] = ['phone'];
+
+  @cached static override get NAMES(): string[] {
+    return [...super.NAMES, 'email'];
+  }
+}
+
+$ContactFields.NAMES; // ['first_name', 'last_name', 'phone', 'email']
+$ContactFields.NAMES === $ContactFields.NAMES; // true: worked out once
+$Fields.NAMES; // ['first_name', 'last_name']
+```
+
+The getter runs at its first read, and what it returned is stored. Later reads
+hand out the stored value.
+
+- **Each class has its own.** `$ContactFields` works `NAMES` out through its
+  own `OWN`, whichever class is read first. A child that overrides nothing
+  still gets a value of its own.
+- **`super` reaches the parent's getter.** The parent's body then runs for the
+  child: `this.OWN` in it is the child's.
+- **It never refreshes.** A value that has to change is state, and state is a
+  [ref](/guide/state).
+- **Any value is kept,** `undefined` and `null` among them. A getter that
+  throws is asked again at the next read.
+
+ivue freezes nothing. A `Map` behind `@cached` can serve as a memo table that
+each class fills for itself.
+
+### On an instance
+
+The same decorator keeps one value for each instance. That is the place of a
+composable, a store, or another model:
+
+```ts
+import { useMouse } from '@vueuse/core';
+import { cached } from 'ivue';
+
+class $Pointer {
+  @cached protected get mouse() {
+    return useMouse();
+  }
+  get x() {
+    return this.mouse.x;
+  }
+}
+```
+
+`useMouse()` runs once for each pointer. `$stopEffects()` clears the stored
+value together with the instance's refs. Who ends the listeners of a composable
+is on [Composables & Stores](/guide/composables#who-owns-the-composable-s-effects).
+
+A getter's name means nothing to ivue. `get $mouse()` is a getter like any
+other, and calls `useMouse()` at every read.
+
+### What compiles the `@`
+
+Browsers don't read decorators yet, so the build has to compile them. Vite
+leaves them in place during development. One line in its config changes that:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+
+export default defineConfig({
+  plugins: [vue()],
+  esbuild: { target: 'es2022' },
+});
+```
+
+`@cached` works as a standard decorator and as the older kind that TypeScript
+compiles under `experimentalDecorators`. A page with no build at all has
+[a form of its own](/guide/getting-started#a-page-with-no-build).
+
+## A class of functions
+
+Many classes are never constructed. They are a bag of functions for git, a
+parser, the clock. Such a class is published as it is, with no `Reactive()`:
 
 ```ts
 // GitCommands.ts
-import { Static } from 'ivue/extras';
+import { cached } from 'ivue';
+import { execute } from './execute';
 
 class $GitCommands {
-  // a LIVE knob — subclasses override it, so NO $ prefix
-  static get binary() {
-    return 'git';
+  static readonly BINARY: string = 'git';
+
+  @cached static get ENVIRONMENT(): Record<string, string> {
+    return { GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: this.BINARY };
   }
 
-  // derived ONCE per receiving class — the $ prefix is the API
-  static get $environment() {
-    return { GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
-  }
-
-  // methods bind lazily to the receiving class — detachable, stable
   static stage(path: string) {
     return this.run(['add', '--', path]);
   }
 
   static run(argumentList: readonly string[]) {
-    return execute(this.binary, argumentList, this.$environment);
+    return execute(this.BINARY, argumentList, this.ENVIRONMENT);
   }
 }
 
 export namespace GitCommands {
-  // the ANCHOR: wrapped once, at definition — children `extends` this
-  export const $Class = Static($GitCommands);
-  export let Class = $Class; // selected — you call this; kernels/tests swap it
+  export const $Class = $GitCommands; // children `extends` this
+  export let Class = $Class; // you call this; tests and plugins replace it
 }
 ```
 
-**The rule: wrap at the anchor.** A class that declares static members
-publishes a `Static()`-wrapped `$Class`, so everything downstream —
-subclasses, test doubles, plugin extensions — inherits working
-semantics just by extending it. Classes with nothing static to
-transform skip the wrapper entirely (`$Class = $X`), which is why
-`Static()` lives in `ivue/extras` and costs the core path nothing.
+Everyone calls `GitCommands.Class.stage(path)`. `Class` is read at the moment
+of the call. A test or a plugin that puts another class there is followed at
+once.
 
-Consumers call through the namespace — `GitCommands.Class.stage(path)`
-— and because `Class` is a **mutable binding read late**, the whole
-capability stays replaceable: a kernel, a plugin, or a test installs a
-different class and every call site follows, with no dependency-object
-threading.
+### A static that uses `this` keeps its class
 
-`Static()` returns a *subclass* of the raw class — the raw declaration
-is never touched. The wrapped subclass **is** the anchor: `const`, so
-inheritance always pins one immutable foundation regardless of what a
-kernel or test later installs into the mutable `Class` slot.
-
-## Methods: bound lazily, stable forever
-
-`Class.method` is the same function on every read, bound to the
-receiving class — safe to detach, hand to a router, keep in a registry:
+`stage` calls `this.run`. In `GitCommands.Class.stage(path)` the class stands
+before the dot, and `this` is that class. Handed on by itself, the function
+loses it:
 
 ```ts
-const stage = GitCommands.Class.stage;
-stage('src/index.ts'); // `this` intact — dispatches through the class
+paths.map((path) => GitCommands.Class.stage(path)); // right
+paths.map(GitCommands.Class.stage); // `this` is undefined
 ```
 
-Binding is **per receiver**: a subclass that overrides `binary` gets
-methods bound to *itself*, so `this.binary` inside `run()` sees the
-override — in any read order. (The bound function is cached under a
-symbol own-property of the receiver, never under the method name, so a
-parent's cache can never shadow a subclass through the prototype
-chain.)
-
-## `$`-cached static getters
-
-A get-only static accessor whose name starts with `$` becomes a
-**compute-once-per-receiver cache**: the getter body runs on the first
-read through a given class, and every later read returns the same
-value.
-
-The `$` prefix promises **stable identity per receiver — nothing
-more**. Whether the cached value is immutable configuration or a
-deliberately mutable memo table is your design; the engine does not
-freeze it:
+A router's handler follows the same rule. The arrow also reads `Class` at each
+request, so it follows a class that was replaced:
 
 ```ts
-class $LineWrap {
-  // an immutable config table — computed once, read forever
-  static get $defaults() {
-    return { column: 80, hangingIndent: 2 };
+router.post('/stage', (request) => GitCommands.Class.stage(request.path));
+```
+
+A static that never says `this` may be taken off its class. An instance's
+methods are [bound by `Reactive()`](/guide/state#methods), so
+`@click="box.grow"` is safe.
+
+### In a hot loop
+
+Take the class out once, above the loop. Inside the function, so a replaced
+class is still found:
+
+```ts
+function fill(rowCount: number, values: Float64Array) {
+  const logic = SheetLogic.Class;
+  for (let row = 0; row < rowCount; row++) values[row] = logic.valueOf(row);
+}
+```
+
+## Reading your own statics
+
+Inside a static, `this` is the class. An instance reads its class by `self`,
+one getter that every class with statics has:
+
+```ts
+class $Tooltip {
+  static readonly DWELL_SECONDS: number = 0.4;
+
+  protected get self() {
+    return this.constructor as typeof $Tooltip;
   }
 
-  // a MUTABLE memo table — also a legitimate $-cache: the cache is
-  // the table's IDENTITY, and the table's contents are yours to manage
-  static get $widthMemo() {
-    return new Map<string, number>();
+  show() {
+    this.startTimer(this.self.DWELL_SECONDS);
+  }
+
+  protected startTimer(seconds: number) {
+    /* … */
   }
 }
 ```
 
-Two rules keep the population honest:
+A child that says `0.1` is honoured. `Tooltip.Class.DWELL_SECONDS` would read
+the parent's `0.4`.
 
-- **Knobs are not caches.** A static getter that must stay live — a
-  parameter a test subclass overrides, a value that must be fresh per
-  read — must **not** use the `$` prefix. The prefix is the author's
-  explicit compute-once marker, exactly as it is for instance
-  `$`-getters in `Reactive()`.
-- **Caching is per receiver.** When a subclass overrides an input,
-  `Sub.$x` derives through the override and `Sub.$x !== Base.$x`.
-  Compare by value, or through one receiver.
+## Testing
 
-## Hot paths: hoist once — and why
-
-The bound method itself is **plain-function speed**. Measured in
-Chromium on a 9,000,000-call loop (fresh page per variant, dedicated
-loops, medians of five): a module function ran 31.7 ms, a hoisted
-bound method 30.0 ms — identical within noise. The only per-call cost
-is reading the method **through the accessor inside the loop**: the
-same loop calling `Class.method()` on every iteration ran 84.6 ms,
-because each read replays the own-property guard that makes the
-per-receiver binding above correct.
-
-So the discipline is the same as [hot ref reads](/guide/performance),
-and the reason is the read, never the call. At any ordinary call
-frequency none of this is visible; in a genuinely hot loop,
-destructure the methods once, outside the loop:
+A test double is a child class. It overrides what the test needs, and
+`GitCommands.Class` takes it:
 
 ```ts
-// one accessor read per method — a LATE read of the mutable slot,
-// so a subclass swapped into `Class` is still honored
-const { isDataCol, numDataValue } = FlyweightLogic.Class;
-for (let row = 0; row < ROWS_1M; row++) {
-  const value = numDataValue(row, col); // plain-function speed
-}
-```
-
-The same applies to `$`-cached getters — hoist the value once
-(`const defaults = LineWrap.Class.$defaults;`) and the loop pays
-nothing. Two boundaries keep the hoist honest: it lives **inside the
-function** (a module-scope hoist would capture today's `Class` forever
-and never see a swap), and it is never `$Class` — the raw class skips
-the per-receiver binding, which is the capability seam itself.
-
-This is the shape the [20M-cell flyweight grid](/examples/flyweight-grid)
-seeds with — measured at 77–82 ms for the full fill, at or better than
-the plain-module functions it replaced.
-
-## Testing: the seam is the harness
-
-Capability classes need no mock framework — the namespace publishes
-both exports a test needs:
-
-```ts
-// override one knob — NO wrapper needed: the anchor's semantics are
-// inherited, and the cache derives through the override per receiver
-class SandboxGit extends GitCommands.$Class {
-  static override get binary() {
-    return '/opt/sandbox/git';
-  }
-}
-
-// swap the whole capability at the seam — the double OVERRIDES a
-// method (a new declaration), so it is wrapped where it is installed
 class $RecordingGit extends GitCommands.$Class {
+  static readonly calls: string[][] = [];
+
   static override run(argumentList: readonly string[]) {
-    return record(argumentList);
+    this.calls.push([...argumentList]);
+    return '';
   }
 }
-GitCommands.Class = Static($RecordingGit);
+
+GitCommands.Class = $RecordingGit;
+GitCommands.Class.stage('src/index.ts');
+$RecordingGit.calls; // [['add', '--', 'src/index.ts']]
+
+GitCommands.Class = GitCommands.$Class; // put the real one back
 ```
 
-Because the anchor is already wrapped, the common double — overriding a
-live knob — needs nothing at all: inherited methods bind to the
-double, inherited `$`-caches derive through its overrides, in any read
-order. Only a double that *declares or overrides* transformable
-members (new methods, new `$`-getters) passes through `Static()`
-itself — new declarations always need processing, and the seam-swap
-line is where that naturally happens. Nothing ever extends the mutable
-`Class` slot: an `extends` clause is an eager snapshot, so it would
-pin the child to whatever generation a kernel or the previous test had
-installed — inheritance silently ordered by load order, the disease
-this pattern exists to cure.
+TypeScript checks the double against the real class. A method that no longer
+fits is a compile error. [The test is a subclass](/blog/the-test-is-a-subclass)
+has the longer argument.
 
-The substitute is a full citizen, type-checked against the same
-contract as the real thing — stub drift is a compile error. The full
-doctrine, with its third strength (planting defects as positive
-controls), is
-[The test is a subclass](/blog/the-test-is-a-subclass).
+## On a server
 
-## The backend: Node capability classes
-
-Nothing above is Vue-specific — `Static()` imports no Vue and runs
-anywhere JavaScript does. On a Node backend, where most modules are
-function bags, the same shape becomes the default module grammar. Two
-additions complete it.
-
-**Dependency getters read the live slot.** A capability reaches
-another capability through a static getter, so the cross-module read
-happens when behavior runs — never while the module graph is
-initializing. Imports may be circular; nothing reads eagerly:
+A server writes the same class and namespace. It takes `cached` from
+`ivue/extras`, an entry that works without Vue. Code shared by the server and
+the app does the same.
 
 ```ts
-class $Orders {
-  static get Users() {
-    return Users.Class; // late — and always the SELECTED class
-  }
+import { cached } from 'ivue/extras';
 
-  static submit(request: OrderRequest) {
-    return this.Users.find(request.params.userId);
+class $Rates {
+  static readonly BASE: number = 1.25;
+
+  @cached static get TABLE(): number[] {
+    return [1, 2, 3].map((step) => step * this.BASE);
   }
+}
+
+export namespace Rates {
+  export const $Class = $Rates;
+  export let Class = $Class;
 }
 ```
 
-**Retained callbacks are safe — and belong to one generation.**
-Because methods bind lazily with stable identity, direct registration
-works:
+A class calls another inside a function body, by `Orders.Class`. By then
+every file has loaded, and two files may import each other. The
+[Namespace Pattern](/guide/namespace-pattern) page has the details for Node.
 
-```ts
-router.post('/orders', Orders.Class.submit);
-```
+`Class` is one answer for the whole process. A value that differs by request or
+by tenant is passed as an argument.
 
-The router receives one stable function whose `this` is the class
-selected *at registration time*. A later `Class` assignment does not
-rewrite a callback already stored inside the router — so boot
-composition finishes before callbacks escape:
+## Classes written with `Static()`
 
-```text
-load modules → compose raw classes → select each Static() class
-→ register retained callbacks → listen
-```
+`Static()` from `ivue/extras` is deprecated. Classes that use it still work. A
+class moves on in three steps:
 
-`Class` is mutable as a **composition slot**, not a runtime feature
-flag: a kernel starts from `$Class`, applies extensions, and calls
-`Static()` once on the composed result. Changing the plugin set
-restarts the process and produces a new sealed generation — why the
-pattern deliberately stops before a custom reload runtime is
-[Node Development by Restart](/guide/node-class-hmr).
+| With `Static()` | Now |
+| --- | --- |
+| `export const $Class = Static($X)` | `export const $Class = $X` |
+| `static get $names()` | `@cached static get NAMES()` |
+| `list.map(X.Class.format)`, where `format` uses `this` | `list.map((item) => X.Class.format(item))` |
 
-**One privacy rule.** Avoid `this.#member` in static capability
-classes: native static `#private` brands only its declaring class, and
-the selected class is a subclass, so polymorphic access rejects it.
-Use TypeScript `private static` for polymorphic encapsulation
-(an authoring-time rule — the selected subclass dispatches fine),
-`protected static` for extension points, and module scope for state
-that must be private at runtime.
-
-One boundary carries over unchanged: a namespace slot is **one
-application-wide answer**. When a provider varies by request, tenant,
-or session, pass that context explicitly or use scoped DI — the
-pattern replaces the container for global selection only.
-
-## Composing with `Reactive()`
-
-`$` semantics are **granted by the transform** — a raw class or a
-class only passed through `Reactive()` keeps native static-getter
-behavior, exactly as an unwrapped class's *instance* `$`-getters
-aren't cached either. A class that needs instance reactivity **and**
-static `$`-caches uses the same anchor rule — wrap the statics at the
-anchor, apply `Reactive()` to it:
-
-```ts
-export namespace Settings {
-  // the anchor: statics wrapped once, at definition
-  export const $Class = Static($Settings);
-  // Reactive() transforms the prototype in place — Class === $Class
-  export let Class = Reactive($Class);
-  export type Instance = typeof Class.Instance;
-}
-```
-
-Instances of `Class` carry full reactive semantics (the prototype
-chain is transformed in place, teardown included); the static surface
-carries binding and `$`-caching; and children extending `$Class`
-inherit both worlds' foundations.
-
-## The boundary
-
-- **Stateful classes belong to `Reactive()`.** `Static()` operates on
-  the single class object and has no instance dimension — never wrap
-  a class whose purpose is to be constructed.
-- **Accessor pairs with a setter and non-`$` getters are untouched** —
-  they are your live surface.
-- The exact per-member contract lives in the
-  [API reference](/api/#static-class-—-from-ivue-extras).
+The second row matters most. Without `Static()`, nothing keeps what
+`static get $names()` returns, and a store made there is made again at every
+read. The [checker](/guide/standard) refuses such a getter.
 
 ## See it running
 
-- [Extensible Kernel](/examples/extensible-kernel) — plugins extend a namespaced class key.
-- [Flyweight Grid: 20M Cells](/examples/flyweight-grid) — twenty million cells at 4.7 bytes each.
-- [Invar — Terminal IDE](/examples/invar) — 108,000 lines of it in production.
+- [Extensible Kernel](/examples/extensible-kernel): plugins extend a class by its namespace.
+- [Flyweight Grid: 20M Cells](/examples/flyweight-grid): twenty million cells at 4.7 bytes each.
+- [Invar, a terminal IDE](/examples/invar): 108,000 lines of classes in production.
+
+A constant is a value somebody will one day want to change. On a class they can.

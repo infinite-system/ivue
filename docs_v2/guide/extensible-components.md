@@ -25,6 +25,10 @@ one job, plus emits — here as shipped in the
 
 ```ts
 // TextMarquee.ts (class excerpt)
+import type { ExtractPropTypes, PropType } from 'vue';
+import { Reactive, type ExtractPropDefaultTypes } from 'ivue';
+import { definePropTypes, propsWithDefaults } from 'ivue/extras';
+
 class $TextMarquee {
   /** 1 — the TYPES: a defineComponent-style object, no defaults inside. */
   static get propsTypes() {
@@ -59,7 +63,7 @@ class $TextMarquee {
 export namespace TextMarquee {
   /* Identity */
 
-  export const $Class = Static($TextMarquee); // anchor — it declares statics; children `extends` this
+  export const $Class = $TextMarquee; // raw — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 
@@ -92,10 +96,9 @@ Each piece earns its place:
 - **`Props`** is derived with `ExtractPropTypes` from the class — defaulted
   props come out non-optional, default-free ones optional, and nothing is
   ever hand-duplicated.
-- **`Static($TextMarquee)`** anchors the class because it declares
-  statics — the same anchor rule every capability class follows; it costs
-  nothing on getters and gives a `$`-prefixed static its compute-once
-  cache.
+
+These getters are plain `static get`. Vue reads `props` when the component is
+defined, so there is nothing to keep.
 
 The SFC is pure wiring against the seam. The macros receive the RUNTIME
 objects through `Class` — the mutable slot — so a global override that

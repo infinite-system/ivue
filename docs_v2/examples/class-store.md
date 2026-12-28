@@ -1,6 +1,6 @@
 ---
 title: 'Example: Pinia Store Alternative'
-description: 'A class-based alternative to Pinia stores — ProjectStore.Class.use() returns one shared ivue instance, injected into other classes through a cached $-getter, with an optional reactive() view.'
+description: 'A class-based alternative to Pinia stores — ProjectStore.Class.use() returns one shared ivue instance, injected into other classes through a @cached getter, with an optional reactive() view.'
 aside: false
 pageClass: benchmarks-wide examples-page
 relatedPosts: [templates-with-nothing-to-debug, reactive-is-all-you-need, module-level-state, rented-objects]
@@ -20,19 +20,19 @@ machinery reduces to **one static on the class that owns the singleton**:
 
 ```ts
 class $ProjectStore {
-  protected static get $shared(): ProjectStore.Instance {
+  @cached protected static get shared(): ProjectStore.Instance {
     return new ProjectStore.Class();
   }
 
   static use(): ProjectStore.Instance {
-    return this.$shared;
+    return this.shared;
   }
 
   // …state, derivations, actions
 }
 
 export namespace ProjectStore {
-  export const $Class = Static($ProjectStore); // anchor — it declares statics
+  export const $Class = $ProjectStore; // raw — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance;
 }
@@ -41,12 +41,10 @@ export namespace ProjectStore {
 No Pinia, no `defineStore`, no plugin registration, and nothing in the
 namespace but identity and types. Every component that calls
 `ProjectStore.Class.use()` receives the same instance; state written in one
-panel renders in every other. A `$`-static runs its body once, on first
-touch, after the app exists, so module-load order and circular imports
+panel renders in every other. A `@cached` static runs its body once, at its
+first read, when the app exists, so module-load order and circular imports
 stay non-events. It constructs through the namespace slot, so a test
-double swapped into `Class` is what gets built, and since every consumer
-reaches the store through that one slot, the per-receiver cache never
-forks.
+double swapped into `Class` is what gets built.
 
 Three independent components below share the store with zero props between
 them — type a task in the first panel and watch the other two react:
@@ -61,23 +59,23 @@ them — type a task in the first panel and watch the other two react:
 ## Injecting the store into other classes
 
 Components call `use()` directly in setup. Other **classes** — view
-models, entities, capability classes — reach the store through a cached
-`$`-getter instead of receiving it as a constructor argument:
+models, entities, capability classes — reach the store through a
+`@cached` getter instead of receiving it as a constructor argument:
 
 ```ts
 class $TaskBoardModel {
   // resolved on first touch, cached per instance, circular-import safe
-  protected get $project() {
+  @cached protected get project() {
     return ProjectStore.Class.use();
   }
 
   get remainingLabel() {
-    return `${this.$project.visibleTasks.length} tasks in view`;
+    return `${this.project.visibleTasks.length} tasks in view`;
   }
 
   completeAll() {
-    for (const task of this.$project.visibleTasks) {
-      this.$project.toggleTask(task.id);
+    for (const task of this.project.visibleTasks) {
+      this.project.toggleTask(task.id);
     }
   }
 }
@@ -103,19 +101,18 @@ and `use()` stays the one door: it returns the view. In full:
 ```ts
 // ProjectStore.ts — the same store, published as a reactive() view
 import { reactive, ref } from 'vue';
-import { Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
+import { cached, Reactive } from 'ivue';
 
 class $ProjectStore {
   /** The ONE instance, as a reactive() view — built once, on first read,
    *  through the namespace slot. */
-  protected static get $sharedReactive() {
+  @cached protected static get sharedReactive() {
     return reactive(new ProjectStore.Class() as ProjectStore.Instance);
   }
 
   /** The store singleton: every caller receives the SAME view. */
   static use() {
-    return this.$sharedReactive;
+    return this.sharedReactive;
   }
 
   get projectName() {
@@ -132,7 +129,7 @@ class $ProjectStore {
 }
 
 export namespace ProjectStore {
-  export const $Class = Static($ProjectStore); // anchor — it declares statics
+  export const $Class = $ProjectStore; // raw — children `extends` this
   export let Class = Reactive($Class); // reactive — use() does the one `new`
   export type Instance = typeof Class.Instance;
 

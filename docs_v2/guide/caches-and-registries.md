@@ -1,6 +1,6 @@
 ---
 title: Caches, Registries & self
-description: Where a class's static values live — per-receiver $-caches, shared static-field registries, LazyShared cells for cross-module construction — and how instance code reads them through self.
+description: Where a class's static values live — a value for each class behind @cached, shared static-field registries, LazyShared cells for cross-module construction — and how instance code reads them through self.
 relatedPosts: [module-level-state, the-test-is-a-subclass, initialization-order-solved]
 ---
 
@@ -21,31 +21,30 @@ exactly these shapes.
 
 ## The fork trap
 
-`Static()` makes `$`-prefixed static getters
-[compute-once-per-receiver caches](/guide/static#cached-static-getters):
-the getter body runs once for the base class, and once again for every
-subclass that reads it. That is precisely right for memos and per-class
-tuning — a subclass that overrides an input derives its own cache
-through the override.
+[`@cached`](/guide/static#cached-static-getters) keeps one value for each
+class that reads the getter: its body runs once for the base class, and once
+again for every subclass that reads it. That is right for memos and per-class
+tuning. A subclass that overrides an input works its own value out through the
+override.
 
 Now put a *registry* in one:
 
 ```ts
 class $CommandRegistry {
-  // ❌ looks like a cache, behaves like a fork bomb
-  static get $commands() {
+  // ❌ a new, empty Map for each class
+  @cached static get commands() {
     return new Map<string, Command>();
   }
 
   static register(name: string, command: Command) {
-    this.$commands.set(name, command);
+    this.commands.set(name, command);
   }
 }
 ```
 
-Every receiver gets its own Map. The base class registers ten commands;
+Every class gets its own Map. The base class registers ten commands;
 a subclass — a test double, a kernel variant, anything that says
-`extends` — reads `this.$commands` and receives a **fresh, empty Map**.
+`extends` — reads `this.commands` and receives a **fresh, empty Map**.
 Nothing throws. The subclass simply cannot see what the base registered,
 and registrations made through the subclass are invisible to everyone
 else. The failure is silent, load-order-dependent, and shows up far from
@@ -55,27 +54,21 @@ the declaration that caused it.
 
 A shared store lives in a `static readonly` **field** on the declaring
 class. A field is one reference, inherited through the prototype chain,
-never receiver-cached — so every access path resolves to the same
+made once — so every access path resolves to the same
 object, subclasses included:
 
 ```ts
 class $CommandRegistry {
-  protected static readonly sharedCommands = new Map<string, Command>();
-
-  static get $commands() {
-    return this.sharedCommands; // the field IS the pin
-  }
+  static readonly commands = new Map<string, Command>();
 
   static register(name: string, command: Command) {
-    this.$commands.set(name, command);
+    this.commands.set(name, command);
   }
 }
 ```
 
-The `$`-getter may stay — per-receiver caching over the field is
-harmless, because what every receiver caches is the *same reference*.
-The field is what guarantees it. This is the form for registries,
-ledgers, and any table where "one per process" is the contract.
+This is the form for registries, ledgers, and any table where "one per
+process" is the contract.
 
 ## The load-order boundary
 
@@ -95,8 +88,8 @@ class $SearchRegistry {
 This is the same hazard the whole ivue convention exists to avoid —
 [cross-module references resolve at first access, never at load
 time](/guide/namespace-pattern) — reappearing on the static side. The
-instance world solves it with `$`-getters; the static world cannot,
-because the `$`-getter forks. Both properties are needed at once:
+instance world solves it with a `@cached` getter. For a shared static that
+would fork the store. Both properties are needed at once:
 **load-lazy and unforkable**.
 
 ## `LazyShared`: shared and constructed
@@ -114,8 +107,8 @@ class $SearchRegistry {
     () => new SearchBackend.Class(),
   );
 
-  protected static get $backend() {
-    return this.sharedBackend.value;
+  static search(text: string) {
+    return this.sharedBackend.value.search(text);
   }
 }
 ```
@@ -125,14 +118,12 @@ Each step is safe on its own terms:
 - **Storing the cell eagerly is safe** — a thunk evaluates nothing at
   module load; the field holds a closure and two flags.
 - **Running the thunk on first read is safe** — by the time any code
-  calls `$backend`, every module in every import cycle has finished
+  reads `.value`, every module in every import cycle has finished
   loading, so the thunk may freely construct other namespaces' classes.
 - **Sharing is safe** — memoization mutates state *inside* the cell,
   never a property of the receiving class. Every access path converges
-  on the one constructed singleton: subclass receivers share the
-  inherited field, and even a per-receiver `$`-cache over the cell
-  caches the same `value` in every receiver. Forking the access path is
-  harmless because there is nothing forkable at the end of it.
+  on the one constructed singleton: subclasses share the
+  inherited field, and the field holds one cell.
 
 Two failure modes are engineered rather than left to chance:
 
@@ -168,23 +159,22 @@ The standard is one cast per class, named `self`:
 
 ```ts
 class $Tooltip {
-  static get TOOLTIP_DWELL_SECONDS() {
-    return 0.4; // stays overridable — no $ prefix, so subclasses and tests can change it
-  }
+  // the wide type, so a subclass or a test can say another number
+  static readonly DWELL_SECONDS: number = 0.4;
 
   protected get self() {
     return this.constructor as typeof $Tooltip;
   }
 
   show() {
-    this.dwellTimer.start(this.self.TOOLTIP_DWELL_SECONDS);
+    this.dwellTimer.start(this.self.DWELL_SECONDS);
   }
 }
 ```
 
 `this.constructor` is the *actual* class — the subclass when subclassed
 — so reads are late-bound: a subclass overriding the knob is honored,
-and per-receiver `$`-caches resolve through the right receiver. The
+and what `@cached` keeps is the value of the right class. The
 cast is declared once, beside the statics it types, instead of asserted
 at every call site — where a copy-pasted wrong class name would
 typecheck silently against the wrong statics.
@@ -210,8 +200,8 @@ Three rules keep `self` sharp:
   inherited statics needs nothing; `self` is already late-bound.
 - **`self` is not the namespace slot.** `this.self` is the class the
   instance was constructed from; `Namespace.Class` is the live, mutable
-  slot a kernel may have re-pointed since. Receiver statics — constants,
-  per-class tuning, `$`-caches — read through `self`; late-bound
+  slot a kernel may have re-pointed since. A class's own statics — constants,
+  per-class tuning, `@cached` values — read through `self`; late-bound
   capability dispatch reads through the namespace.
 
 An instance getter over a static earns its place when it genuinely
@@ -223,7 +213,7 @@ one name and one override surface: the static.
 
 | the value is… | form |
 | --- | --- |
-| a memo or per-class tuning — forking on subclass is wanted | `$`-cached static getter |
+| a memo or per-class tuning — forking on subclass is wanted | `@cached static get` |
 | a shared registry or ledger, dependency-free to build | `static readonly` field (the pin) |
 | shared AND constructs another module's class | `static readonly` field holding a `LazyShared` cell |
 | read from instance code | `this.self.X` — hoisted `const self = this.self` in loops |
@@ -231,10 +221,6 @@ one name and one override surface: the static.
 Every row is the same invariant wearing a different constraint: **one
 value, one owner, one override surface** — and construction deferred to
 first use, never module load.
-
-The narrative form of this page — the full transform map across
-`Reactive()` and `Static()`, every scope in working code — is
-[Bulletproof class modules](/blog/bulletproof-class-modules).
 
 ## See it running
 

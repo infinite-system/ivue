@@ -184,22 +184,22 @@ mutate existing instances or preserve their local state across a class edit.
 The benefit is one runtime model in development and production, with no
 development-only class graph to maintain.
 
-## Injecting stores and composables: the `$` slot
+## Injecting stores and composables: `@cached` {#injecting-stores-and-composables-the-slot}
 
-A getter whose name starts with `$` is cached **whole, forever, per instance**
-on first access. That makes it the standard slot for stores and composables:
+[`@cached`](/guide/static) keeps what a getter returned at its first read, once
+for each instance. That makes it the place of a store or a composable:
 
 ```ts
 class $Order {
-  protected get $project() {
+  @cached protected get project() {
     return useProjectStore();
   }
-  protected get $user() {
+  @cached protected get user() {
     return useUserStore();
   }
 
   get canShip() {
-    return this.$project.isActive && this.$user.isVerified;
+    return this.project.isActive && this.user.isVerified;
   }
 }
 ```
@@ -208,26 +208,30 @@ Compare it to a field initializer, `project = useProjectStore()`:
 
 - **The field runs at construction.** The class cannot be instantiated before
   Pinia is installed — which bites in tests, SSR entry order, and module-scope
-  singletons. The `$`-getter resolves on first touch, when the app is
+  singletons. The getter resolves on first touch, when the app is
   certainly ready.
-- **The field is rung two of the ladder above.** The `$`-getter is rung
+- **The field is rung two of the ladder above.** The getter is rung
   three: a store module and a class module can import each other freely.
 - **Nothing is paid until used.** An instance that never touches the store
   never resolves it.
 - Pinia stores are singletons, so caching one per instance changes nothing —
   you just skip the lookup on every later read.
 
-::: warning Two caveats
-**SSR singletons.** A `$`-getter caches per instance, forever. Per-component
+::: warning Three caveats
+**SSR singletons.** `@cached` keeps its value as long as the instance lives. Per-component
 and per-request instances are safe. A _module-level_ singleton instance in SSR
 would trap the first request's store and leak it to every later request — the
 standard cross-request rule for module state, not a new hazard.
 
-**Effect-creating composables.** `get $mouse() { return useMouse() }` may be
-first-touched after `setup()` finishes. Its listeners then live outside the
+**Effect-creating composables.** A `@cached` getter that returns `useMouse()`
+may be read for the first time after `setup()` finishes. Its listeners then live outside the
 component's scope — own their cleanup in an ordinary dispose method that
 does its work and then calls
 [`$stopEffects()`](/guide/lifecycle-teardown).
+
+**Composables that ask Vue who is being set up.** `useQuasar`, `useRouter`,
+`useSlots` and everything else built on `inject()` only answer during `setup()`.
+Read such a getter once in the constructor: `void this.router;`.
 :::
 
 ## Generic classes

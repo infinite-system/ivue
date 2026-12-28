@@ -32,7 +32,7 @@ show exactly when each body executes.
 
 - [Computed & Watch](/guide/computed-watch) — when `computed()` earns its bytes; plain `watch` versus `$watch`.
 - [Performance by Design](/guide/performance) — what the shape costs and does not.
-- [Reactive State](/guide/state) — ref-getters, plain getters, the `$`-prefixed cache.
+- [Reactive State](/guide/state) — ref-getters, plain getters, what `@cached` keeps.
 
 ## The source
 

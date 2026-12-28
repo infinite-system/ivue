@@ -109,7 +109,7 @@ beside them.
 ## Related guide pages
 
 - [Backend ivue](/guide/backend) — ivue with no DOM, under Bun.
-- [Static() — Capability Classes](/guide/static) — capability classes, `$`-cached statics, the anchor.
+- [Statics & @cached](/guide/static) — where a constant lives, and a class of functions.
 - [Caches, Registries & self](/guide/caches-and-registries) — shared stores, `LazyShared`, reading statics through `self`.
 - [Namespace Pattern](/guide/namespace-pattern) — `$Class`, `Class`, and the types derived from them.
 - [Node class HMR](/guide/node-class-hmr) — class hot-swap on the backend.

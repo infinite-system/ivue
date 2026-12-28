@@ -1,6 +1,6 @@
 ---
 title: Composables & Stores
-description: "How Vue 3 composables, stores, and ivue classes fit together: the two architectures for reactive logic, the $-getter that caches a composable per instance, who owns a composable's effects, and how to publish class logic behind a composable-shaped API."
+description: "How Vue 3 composables, stores, and ivue classes fit together: the two architectures for reactive logic, the @cached getter that keeps a composable for each instance, who owns a composable's effects, and how to publish class logic behind a composable-shaped API."
 relatedPosts: [computed-is-a-cache, derivations-are-free, total-memory-control, the-object-graph-they-took]
 ---
 
@@ -27,7 +27,7 @@ computeds, watchers — in two different containers:
 | container | a closure — variables captured by the returned object | an instance — cells cached behind prototype getters |
 | state exists | the moment the function runs, all of it | on first read, cell by cell ([lazy](/blog/total-memory-control)) |
 | derivations | `computed()` per derived value, ~300 B each, per call | plain getters, [0 bytes, shared on the prototype](/blog/derivations-are-free) |
-| structure | none — composition by calling other composables | `extends`, `super`, `private`, overridable members |
+| structure | none — composition by calling other composables | `extends`, `super`, `protected`, overridable members |
 | the surface | the returned object, fixed at return time | the class's public members, refinable by subclass |
 | release | drop every reference and wait for GC | that, or [`$stopEffects()` on a live instance](/blog/release-what-the-gc-cant) |
 
@@ -38,30 +38,30 @@ models, documents, editors, entities in collections. The architectures
 meet because **classes host composables** — the ecosystem's leaves plug
 into structured models without losing anything.
 
-## Consuming a composable: the `$`-getter
+## Consuming a composable: `@cached`
 
-The one convention: a class holds a composable behind a **protected getter
-whose name starts with `$`**, and the engine caches the entire returned
-object on first touch — once per instance, for the instance's whole life.
+A class holds a composable behind a **protected getter marked `@cached`**. The
+getter runs at its first read, and the object it returned is kept for the
+instance's whole life.
 
 ```ts
 // Pointer.ts
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { useMouse } from '@vueuse/core';
 
 class $Pointer {
-  // the composable is an implementation detail — created on first
-  // touch, cached WHOLE, held for the life of the instance
-  protected get $mouse() {
+  // the composable is an implementation detail — called at the first
+  // read, once for each instance
+  @cached protected get mouse() {
     return useMouse();
   }
 
   // the public surface: refined, not forwarded
   get x() {
-    return this.$mouse.x;
+    return this.mouse.x;
   }
   get y() {
-    return this.$mouse.y;
+    return this.mouse.y;
   }
 }
 
@@ -74,18 +74,17 @@ export namespace Pointer {
 
 Three things carry the pattern:
 
-- **The `$` prefix is a naming signal.** It marks "this getter returns a
-  cached container" — a composable, a store, a service. Reading
-  `this.$mouse` anywhere in the class costs one cache hit; `useMouse()`
-  runs exactly once per instance.
+- **`@cached` is what keeps it.** Without the mark, `useMouse()` would run at
+  every read of `x`, and add its listeners each time. The getter's name
+  has no effect.
 - **A getter, never a field initializer.** `mouse = useMouse()` runs at
   construction — eagerly, before the app may be ready, inside every test
   that touches the class, and at module-evaluation order's mercy in a
   [circular import](/guide/modules). The getter defers the call to first
   use, which dissolves all three problems at once.
-- **`private` means the composable never leaks.** Consumers of `Pointer`
+- **`protected` means the composable never leaks.** Consumers of `Pointer`
   see `x` and `y`. The composable behind them is swappable — a subclass or
-  a test can override `$mouse` and every dependent getter follows, because
+  a test can override `mouse` and every dependent getter follows, because
   the surface is refinement getters, not the raw return object.
 
 The same shape consumes a Pinia store or any `useX()` service. And when
@@ -122,32 +121,38 @@ It is not the field-initializer form the standard bans: `route =
 useRoute()` as a class field runs before the constructor body, in every
 test that touches the class, and at module order's mercy in a cycle.
 
-The `$`-getter is the same call made lazy. Reach for it when the
+The `@cached` getter is the same call made lazy. Reach for it when the
 composable may not be needed on every instance, when it must resolve
 after the app is ready (a store), when the class outlives a component,
 or when a subclass or a test should be able to override it. Reach for
 the constructor when none of that applies and the route, the i18n
 instance or the theme is simply part of what the class is.
 
-### Caching a module-global once per class: the static `$`-getter
+### A value made once for each class: a static `@cached` getter
 
-The same `$` convention works on statics, and there it caches once per
-class instead of once per instance. Anything expensive that comes from
-outside the class — a module-level data import, a filtered view of it,
-a parsed table — sits behind a `static get $name()` and is built the
-first time any instance reads it, then shared by all of them. The same
+`@cached` works on statics too, and there it keeps one value for each class.
+Some values are expensive and come from outside the class: a data import, a
+filtered view of it, a parsed table. Behind `@cached static get` they are built
+when the first instance reads them, and every instance shares them. The same
 file:
 
 ```ts
 // BlogPostNav.ts
-import { Static } from 'ivue/extras';
+import { cached, Reactive } from 'ivue';
+import { useRoute } from 'vitepress';
 import { data as allPosts } from '../../../blog/blog.data.mjs';
 
 class $BlogPostNav {
   /** the public archive, newest-first, built once per class */
-  static get $posts(): BlogPostNav.Post[] {
+  @cached static get POSTS(): BlogPostNav.Post[] {
     return (allPosts as BlogPostNav.Post[]).filter((post) => !post.private);
   }
+
+  constructor() {
+    this.route = useRoute();
+  }
+
+  protected readonly route: ReturnType<typeof useRoute>;
 
   /** The one cast per class: instance code reads its own statics here. */
   protected get self() {
@@ -155,24 +160,28 @@ class $BlogPostNav {
   }
 
   get currentIndex() {
-    return this.self.$posts.findIndex((post) => post.url === this.route.path);
+    return this.self.POSTS.findIndex((post) => post.url === this.route.path);
   }
 }
 
 export namespace BlogPostNav {
-  export const $Class = Static($BlogPostNav); // anchored — the class has statics
+  export const $Class = $BlogPostNav;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
+
+  export interface Post {
+    url: string;
+    private?: boolean;
+  }
 }
 ```
 
 `allPosts` is a build-time data import that every article page shares.
 Filtering it per instance would repeat the work on every mount;
 filtering it at module evaluation would run before anything asked and
-pin the import order. The static `$`-getter does it on first touch, once
-per class, and a subclass gets its own cached copy because `Static()`
-caches per receiver. The rules for these getters are on the
-[statics page](/guide/static#cached-static-getters).
+pin the import order. `@cached` does it at the first read. A child class gets
+a list of its own, worked out through its own overrides. More on
+[Statics & @cached](/guide/static).
 
 ## Stores: a singleton behind `use()`
 
@@ -183,21 +192,19 @@ singleton is an implementation detail of `use()`:
 
 ```ts
 // app/AppStore.ts — the store IS an ivue class; a static owns the singleton
-import { Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
+import { cached, Reactive } from 'ivue';
 import { ref } from 'vue';
 
 class $AppStore {
-  // The ONE instance, as a `$`-static: constructed on first read, after
-  // the app exists, and cached on the receiver. It constructs through the
-  // namespace slot, so a test double swapped into `Class` is what gets
-  // built — the store has one receiver, the slot, so nothing forks.
-  protected static get $shared(): AppStore.Instance {
+  // The ONE instance, made at the first read, when the app exists. It is
+  // made through the namespace slot, so a test double put into `Class`
+  // is what gets built.
+  @cached protected static get shared(): AppStore.Instance {
     return new AppStore.Class();
   }
 
   static use(): AppStore.Instance {
-    return this.$shared;
+    return this.shared;
   }
 
   get authenticated() {
@@ -210,20 +217,20 @@ class $AppStore {
 }
 
 export namespace AppStore {
-  export const $Class = Static($AppStore); // anchor — it declares statics
+  export const $Class = $AppStore; // raw — children `extends` this
   export let Class = Reactive($Class); // reactive — use() does the one `new`
   export type Instance = typeof Class.Instance;
 }
 ```
 
 Consumers never receive the store — they reach for it. A model injects
-it through the same `$`-getter as any composable; a component calls
+it through the same `@cached` getter as any composable; a component calls
 `use()` directly:
 
 ```ts
-// any model — the `$`-getter caches the store per instance, forever
+// any model — it reads the store by one name
 class $SubscribersModel {
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -231,7 +238,7 @@ class $SubscribersModel {
     try {
       /* ... */
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.notify(`Refresh failed: ${error}`);
     }
   }
 }
@@ -255,14 +262,14 @@ Why this exact shape:
 
 - **`use()` is lazy.** The singleton constructs on first touch, after
   the app exists — module-load order and
-  [circular imports](/guide/modules) stay non-events. It lives in a
-  `static readonly` cell, never in the namespace: a namespace `let` is a
-  parallel world no subclass can reach, and the gate refuses it.
-- **The `$`-getter is the injection point.** A model names its
-  dependency once; every method reads `this.$app` at cache-hit cost,
+  [circular imports](/guide/modules) stay non-events. It is
+  kept on the class, never in the namespace: a child can't reach a `let` in a
+  namespace, and the checker refuses one.
+- **The `@cached` getter is the injection point.** A model names its
+  dependency once; every method reads `this.app`,
   with no constructor plumbing and no prop-drilling.
 - **Tests swap the slot, not the callers.** Assign
-  `AppStore.Class = $TestStore` before the first `use()` and every
+  `AppStore.Class = Reactive($TestStore)` before the first `use()` and every
   consumer, calling `AppStore.Class.use()`, gets the double through the
   same seam.
 - **A store outlives components by definition.** Its watchers use
@@ -270,13 +277,12 @@ Why this exact shape:
   lifecycle hooks never belong in it — see
   [Lifecycle & Teardown](/guide/lifecycle-teardown).
 
-The full specification — including when to pass props instead — lives in
-[the standard](/guide/standard#stores-a-singleton-behind-use-injected-by-getter).
+When to pass props instead is in [the standard](/guide/standard).
 
 ## Who owns the composable's effects
 
 A composable's watchers, listeners, and lifecycle hooks belong to whatever
-scope is active **when it first runs** — and with a `$`-getter, that is the
+scope is active **when it first runs** — and with a `@cached` getter, that is the
 moment of **first touch**, not construction. This is the one rule that
 needs deliberate handling:
 
@@ -294,16 +300,20 @@ class $Pointer {
   constructor() {
     // first touch INSIDE setup — useMouse's listeners land in the
     // component scope and die on unmount
-    void this.$mouse;
+    void this.mouse;
   }
 
-  protected get $mouse() {
+  @cached protected get mouse() {
     return useMouse();
   }
   /* ... */
 }
 ```
 
+- **Composable that asks Vue who is being set up** (`useQuasar`, `useRouter`,
+  `useRoute`, `useSlots`, anything built on `inject()`): read it in the
+  constructor too. Read for the first time from a click, there is no component
+  to ask, and the answer is `undefined`.
 - **Pure-data composable** (returns refs/computeds, registers nothing):
   no rule needed. Let it materialize whenever it's first read — laziness
   is free here.
@@ -390,7 +400,7 @@ exactly the [store pattern above](#stores-a-singleton-behind-use).
   derivations worth naming, methods that belong to it, or it exists in
   populations (rows, tabs, players).
 - **Host, don't rewrite.** The ecosystem's composables — VueUse, Pinia
-  stores, your own `useX()` — plug into classes through one `$`-getter.
+  stores, your own `useX()` — plug into classes through one `@cached` getter.
   Rewriting a working composable as a class buys nothing; wrapping it in
   one buys structure, privacy, and a refinable surface.
 - **Publish models behind `use()`** when consumers expect the composable

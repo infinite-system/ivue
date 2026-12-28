@@ -107,8 +107,8 @@ the manual is a generator, not a catalog. The wider argument:
   Stripped to the load-bearing core — an API you can hold in your head.
 - **Store or ViewModel** — the same class serves as a global store, a
   component ViewModel, or a domain model. One mental model everywhere.
-- **Composition API, fully compatible** — composables plug in through
-  `$`-getters. The entire Vue ecosystem works inside your classes.
+- **Composition API, fully compatible** — a composable stands behind a
+  `@cached` getter. The entire Vue ecosystem works inside your classes.
 - **TypeScript first** — writable ref-getters, fully typed instances,
   precise inference. The type system shaped the engine's design.
 
@@ -124,17 +124,18 @@ Inheritance, teardown, development parity, speed — consequences of that one
 move. And composables plug straight in:
 
 ```ts
+import { cached } from 'ivue';
 import { useMouse } from '@vueuse/core';
 
 class $Pointer {
-  private get $mouse() {
-    return useMouse() // created once, encapsulated
+  @cached protected get mouse() {
+    return useMouse() // called once for each instance
   }
   get x() {
-    return this.$mouse.x
+    return this.mouse.x
   }
   get y() {
-    return this.$mouse.y
+    return this.mouse.y
   }
 }
 ```
@@ -153,30 +154,34 @@ as one coherent design:
 - **Minimal memory footprint** — derivations are shared prototype getters, not per-instance allocations.
 - **Hot paths** — reads hoist to native ref speed with one line where it matters.
 
-## `Static()` — capability classes <sub>(`ivue/extras`, +0.5 kB)</sub>
+## Constants and tables, on the class
 
-The same discipline for the class-level surface:
-[`Static()`](https://ivue.dev/guide/static) makes static methods lazy-bound
-and `$`-prefixed static getters cached **per receiver** — a lazy singleton,
-an inheritance-aware store, an override seam, and a test boundary in one
-declaration. It retires
-[module-level state](https://ivue.dev/blog/module-level-state) outright, and
-it has no Vue dependency — the identical idiom runs under Node and Bun:
+A constant beside a class can't be overridden. On the class it can, by a child
+or by a test. [`@cached`](https://ivue.dev/guide/static) works a static getter
+out once for each class that reads it. It needs no Vue, so a server takes it
+from `ivue/extras`:
 
 ```ts
-import { Static } from 'ivue/extras';
+import { cached } from 'ivue/extras';
 
 class $TextSegmentation {
-  protected static get $segmenter() {
+  @cached protected static get SEGMENTER() {
     return new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  }
+
+  static graphemesOf(text: string) {
+    return [...this.SEGMENTER.segment(text)].map((part) => part.segment);
   }
 }
 
 export namespace TextSegmentation {
-  export const $Class = Static($TextSegmentation); // anchor — children extend this
+  export const $Class = $TextSegmentation; // children extend this
   export let Class = $Class;
 }
 ```
+
+The longer argument is in
+[module-level state](https://ivue.dev/blog/module-level-state).
 
 ## Proven at scale
 
@@ -229,7 +234,7 @@ nothing costs proportional to what *exists*.
 
 - [Fundamental Principles](https://ivue.dev/guide/principles) — the design, from first ideas
 - [The Engine](https://ivue.dev/engine) — how the transform works, internals annotated
-- [Advanced Patterns](https://ivue.dev/guide/namespace-pattern) — Namespace, Computed Seed, Keyed Version Signals, Flyweight, Static, Backend ivue
+- [Advanced Patterns](https://ivue.dev/guide/namespace-pattern) — Namespace, Computed Seed, Keyed Version Signals, Flyweight, Statics & @cached, Backend ivue
 - [The Blog](https://ivue.dev/blog/) — 30 posts of measured argument, from [circular imports](https://ivue.dev/blog/circular-imports-dissolved) to [what JavaScript becomes](https://ivue.dev/blog/what-javascript-becomes)
 
 ## Community
@@ -244,7 +249,7 @@ write the code: [Discussions](https://github.com/infinite-system/ivue/discussion
 ## A note on the size
 
 The complete engine is **1.1 kB gzipped**: lazy prototype transformation,
-bound methods, inheritance, lifecycle ownership, and the public utilities.
+bound methods, inheritance, lifecycle ownership, and `@cached`.
 Development uses that same engine without a second hot-update execution path.
 
 > *Perfection is achieved, not when there is nothing more to add, but when

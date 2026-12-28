@@ -21,8 +21,8 @@ to `defineProps` and constructs the class.
 
 ```ts
 import type { ExtractPropTypes, PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
+import { Reactive } from 'ivue';
+import { definePropTypes, propsWithDefaults } from 'ivue/extras';
 
 class $Badge {
   static get propsTypes() {
@@ -46,7 +46,7 @@ class $Badge {
 }
 
 export namespace Badge {
-  export const $Class = Static($Badge);
+  export const $Class = $Badge;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

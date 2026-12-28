@@ -7,8 +7,17 @@ relatedPosts: [one-kilobyte-feature]
 # API Reference
 
 The entire public surface of the library, one entry per export. The *why*
-behind each design lives in the guide; this page is the contract. Every
-signature below ships in the 1.1 kB build.
+behind each design is in the guide.
+
+There are two entries:
+
+- **`ivue`** is `Reactive`, `cached` and the types.
+- **`ivue/extras`** has the helpers: `definePropTypes`, `propsWithDefaults`,
+  `nestedProps`, `clone`, `isClass`, `LazyShared`, and `cached` again for code
+  that has no Vue.
+
+`dist/index.umd.js` is the `ivue` entry as a plain script, for
+[a page with no build](/guide/getting-started#a-page-with-no-build).
 
 ## `Reactive(Class)`
 
@@ -30,8 +39,8 @@ What the transform does:
   getters — the recommended default for derivations; reach for `computed()`
   only when the work is expensive or you need render suppression
   ([Computed & Watch](/guide/computed-watch)).
-- Getters named `$…` are cached whole on first access — the singleton slot
-  for composables and stores.
+- Getters marked [`@cached`](#cached) keep whatever they return, a ref or
+  not: the place of a composable or a store.
 - Methods become lazily-bound, referentially-stable functions: `this` is
   always correct, `instance.method === instance.method` is always true.
 - Injects `$watch`, `$watchEffect` and `$stopEffects` on the prototype.
@@ -54,6 +63,56 @@ new Counter().increment()
 
 For anything with a future — parents, children, cross-file references —
 export through the [namespace pattern](/guide/modules).
+
+## `@cached` {#cached}
+
+A getter whose result is stored. It runs at its first read, and later reads
+hand out what it returned.
+
+```ts
+import { cached } from 'ivue';
+
+class $Page {
+  // one for each class that reads it, through that class's own overrides
+  @cached static get NAMES(): string[] {
+    return ['title', 'author'];
+  }
+
+  // one for each instance, until $stopEffects()
+  @cached protected get project() {
+    return useProjectStore();
+  }
+}
+```
+
+- **Static getters** of any class are stored for each class that reads them. A
+  child never sees its parent's result. `super.NAMES` runs the parent's getter
+  for the child.
+- **Instance getters** are stored for each instance. In a `Reactive()` class
+  the value is one of the engine's cells, and `$stopEffects()` clears it.
+- **It never refreshes.** What has to change is a ref.
+- **Any value is kept,** `undefined` among them. A getter that throws stores
+  nothing.
+- **Both kinds of decorators work:** the standard one, and the one TypeScript
+  compiles under `experimentalDecorators`.
+
+A server takes it from `ivue/extras`, which imports no Vue.
+
+### `cached(value)`
+
+Where nothing compiles the `@`, a getter of a `Reactive()` class returns its
+value through `cached()`, the way it returns a `ref()`:
+
+```js
+class $Cart {
+  get shop() {
+    return cached({ name: 'Oslo' });
+  }
+}
+```
+
+Only an instance getter of a `Reactive()` class knows a value returned this
+way. The guide is [Statics & @cached](/guide/static).
 
 ## `instance.$watch(source, callback, options?)`
 
@@ -90,8 +149,8 @@ instance.$watchEffect(() => render(instance.width.value, instance.height.value))
 Disposes the instance, in order:
 
 1. stops the effect scope — every `$watch` / `$watchEffect` watcher;
-2. clears all cached Refs/Computeds and bound methods, so the instance can
-   be garbage-collected.
+2. clears all cached Refs/Computeds, bound methods and what `@cached` keeps,
+   so the instance can be garbage-collected.
 
 ```ts
 instance.$stopEffects()                 // stop + clear (disposal is a reset)
@@ -107,13 +166,30 @@ and resuming is one call). There are no teardown hooks — richer cleanup is
 an ordinary method of yours that does its own work and then calls
 `$stopEffects()` ([Lifecycle & Teardown](/guide/lifecycle-teardown)).
 
-## `propsWithDefaults(defaults, typedProps, cloner?)`
+## `definePropTypes(types)` — from `ivue/extras`
+
+Returns the prop types it is given, and nothing else. Passed through a call,
+`required: true` keeps the type `true`. In a bare object TypeScript widens it
+to `boolean`, and a required prop would read as optional.
+
+```ts
+import { definePropTypes } from 'ivue/extras';
+
+const types = definePropTypes({
+  title: { type: String, required: true },
+  size: { type: Number },
+});
+```
+
+## `propsWithDefaults(defaults, typedProps, cloner?)` — from `ivue/extras`
 
 Merges plain default values into `defineComponent`-style prop definitions,
 wrapping object and array defaults in factory functions that copy their
 plain containers for each component instance.
 
 ```ts
+import { propsWithDefaults } from 'ivue/extras';
+
 const props = propsWithDefaults(
   { size: { w: 10, h: 10 }, label: 'box', items: [] },
   {
@@ -133,7 +209,7 @@ const props = propsWithDefaults(
 - Required props and primitive/function/class defaults pass through
   unwrapped.
 
-## `clone(value)`
+## `clone(value)` — from `ivue/extras`
 
 The configuration copier used by `propsWithDefaults` and `nestedProps`.
 It recursively copies plain objects and arrays, preserving sparse array
@@ -167,94 +243,14 @@ function nestedProps<P extends object, D extends object>(
 
 ## `Static(Class)` — from `ivue/extras`
 
-The static-side sibling of `Reactive()`, for **stateless capability
-classes** — function bags published behind a namespace's replaceable
-`Class` slot. Imported from the separate `ivue/extras` entry so the
-primary `ivue` entry stays the bare engine. This page is the contract;
-the guide is [Static() — Capability Classes](/guide/static).
+**Deprecated.** `Static($X)` returns a subclass of `$X`. Its static methods are
+bound to the class they are read from, and its static `$` getters are kept for
+each class. Classes that use it still work.
 
-```ts
-import { Static } from 'ivue/extras';
-```
-
-`Static()` returns a subclass of the given class (the raw class is
-never touched — it stays a clean foundation for `extends`) and
-transforms two member kinds:
-
-- **Static methods bind lazily with stable identity.** `Class.method`
-  is the same function on every read, bound to the receiving class —
-  safe to detach, hand to a router, keep in a registry. Because
-  binding resolves through the receiver at first read, a subclass's
-  overrides are honored.
-- **Get-only static accessors named `$…` become
-  compute-once-per-receiver caches.** The getter body runs on first
-  read through a given class; the result is stored on that receiver
-  and returned forever after. The guard checks **own** properties
-  only, so a parent's cache can never shadow a subclass: each class in
-  a hierarchy derives through its own overrides on its own first read,
-  in any read order.
-
-```ts
-class $ScrollMomentum {
-  // a live knob — subclasses pinch it, so NO $ prefix
-  static get friction() {
-    return 2;
-  }
-
-  // derived once per receiver — the $ prefix is the API
-  static get $atRest() {
-    return { velocity: 0, threshold: this.friction * 10 };
-  }
-
-  static settle(velocity: number) {
-    return Math.abs(velocity) < this.$atRest.threshold;
-  }
-}
-
-export namespace ScrollMomentum {
-  export const $Class = Static($ScrollMomentum); // anchor — children `extends` this
-  export let Class = $Class; // selection — kernels/tests swap this
-}
-```
-
-Semantics to rely on:
-
-- **The `$` prefix promises stable identity per receiver — nothing
-  more.** The getter body runs once per class; every later read
-  returns the same value. Whether that value is immutable config or a
-  deliberately mutable memo table is the author's design — the engine
-  does not freeze it. A static getter that must stay live — a knob for
-  test subclasses, a fresh-per-read value — must not use the prefix.
-  (Measured on Node 26: the caching getter's warm read costs ~4–6 ns
-  more than a plain property — invisible at any real call frequency;
-  in a genuinely hot loop, hoist the value into a local once.)
-- **Caching is per receiver**: when a subclass overrides an input,
-  `Sub.$x !== Base.$x`. Compare by value, or through one receiver.
-  Bound methods follow the same rule — `Sub.method` binds to `Sub`,
-  in any read order.
-- **`$` semantics are granted by the transform.** A raw class, a raw
-  subclass, or a class only passed through `Reactive()` keeps native
-  getter behavior — exactly as an unwrapped class's *instance*
-  `$`-getters aren't cached either. A class that needs instance
-  reactivity **and** static `$`-caches composes the transforms:
-
-  ```ts
-  export namespace Settings {
-    // the anchor: statics wrapped once, at definition
-    export const $Class = Static($Settings);
-    // Reactive() is in-place — Class === $Class
-    export let Class = Reactive($Class);
-    export type Instance = typeof Class.Instance;
-  }
-  ```
-
-  `Static()` wraps the statics at the anchor, so subclasses and test
-  doubles inherit working static semantics by extending `$Class`;
-  `Reactive()` then transforms the prototype in place. Instances carry
-  full reactive semantics; the static surface carries binding and
-  `$`-caching.
-- Accessor pairs with a setter, getters without the `$` prefix, and
-  instance members are untouched by `Static()`.
+A class is published as itself now. [`@cached`](#cached) keeps what a static
+getter works out, and a static that uses `this` is called on its class. The
+three steps are on
+[Statics & @cached](/guide/static#classes-written-with-static).
 
 ## `LazyShared<T>` — from `ivue/extras`
 
@@ -266,12 +262,12 @@ class LazyShared<T> {
 }
 ```
 
-The safe **shared-store cell** for static classes. It closes a triangle
-no other member kind can:
+The **shared-store cell** for statics. It has two properties no other
+member has together:
 
-- A `$`-prefixed static getter caches **per receiver** — right for
-  memos and per-class tuning, wrong for a shared store: a subclass
-  reading `this.$store` silently forks the registry.
+- `@cached` keeps one value **for each class** — right for memos and
+  per-class tuning, wrong for a shared store: a subclass reading it gets
+  a store of its own.
 - A plain `static readonly` field is shared and never forks — but its
   initializer runs at **module load**, so constructing another
   namespace's class there races import cycles.
@@ -282,7 +278,7 @@ no other member kind can:
   receiver, subclass included, can fork it).
 
 ```ts
-import { Static, LazyShared } from 'ivue/extras';
+import { LazyShared } from 'ivue/extras';
 
 class $SearchRegistry {
   // ONE backend for the whole hierarchy — the field IS the pin
@@ -290,13 +286,13 @@ class $SearchRegistry {
     () => new SearchBackend.Class(),
   );
 
-  protected static get $backend() {
-    return this.sharedBackend.value;
+  static search(text: string) {
+    return this.sharedBackend.value.search(text);
   }
 }
 
 export namespace SearchRegistry {
-  export const $Class = Static($SearchRegistry);
+  export const $Class = $SearchRegistry;
   export let Class = $Class;
 }
 ```
@@ -310,11 +306,11 @@ Guarantees:
 - `reset()` exists for tests and process recomposition; production
   code never resets.
 
-The pattern in full — when a shared store beats a `$`-getter, and how
-the two divide the static world — is in
+The pattern in full — when a store is shared, and when each class has
+its own — is in
 [Caches, Registries & self](/guide/caches-and-registries).
 
-## `isClass(value)`
+## `isClass(value)` — from `ivue/extras`
 
 ```ts
 function isClass(value: any): boolean
