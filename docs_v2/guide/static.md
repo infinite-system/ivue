@@ -291,13 +291,14 @@ by tenant is passed as an argument.
 ## Classes written with `Static()`
 
 `Static()` from `ivue/extras` is deprecated. Classes that use it still work. A
-class moves on in three steps:
+class moves on in these steps:
 
 | With `Static()` | Now |
 | --- | --- |
 | `export const $Class = Static($X)` | `export const $Class = $X` |
 | `static get $names()` | `@cached static get NAMES()` |
 | `list.map(X.Class.format)`, where `format` uses `this` | `list.map((item) => X.Class.format(item))` |
+| `Object.getPrototypeOf(X.$Class)`, to reach the class inside the wrapper | `X.$Class` |
 
 The second row matters most. Without `Static()`, nothing keeps what
 `static get $names()` returns, and a store made there is made again at every
