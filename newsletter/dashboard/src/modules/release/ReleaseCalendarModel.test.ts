@@ -164,7 +164,7 @@ describe('the entry dialog', () => {
     };
     PRESS_ENTRIES.push(makeEntry({ id: '2026-09-08--x', date: '2026-09-08', venue: 'X — launch thread', channel: 'x', copy: ['x:thread', 'docs_v2/blog/x-launch-thread.md', 'nope.md'] }));
     const model = new ReleaseCalendarModel.Class();
-    Object.defineProperty(model, '$app', { value: { reportFailure() {}, openPiece() {} } });
+    Object.defineProperty(model, 'app', { value: { reportFailure() {}, openPiece() {} } });
     model.open('2026-09-08--x');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(model.openExpressions.value.map((row) => row.id)).toEqual([40]);

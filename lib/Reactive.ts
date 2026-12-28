@@ -56,7 +56,7 @@ function resolveRaw(self: any, inner = self.__v_raw) {
     // Genuine Vue reactive proxy. Stamp the back-pointer (once, directly on
     // the raw — no proxy set traps) so foreign proxy chains can still
     // resolve the true raw through it.
-    return unwrapped[RAW] ?? (unwrapped[RAW] = unwrapped);
+    return (unwrapped[RAW] ??= unwrapped);
   }
   // `self` is the raw object itself, or a foreign proxy over it.
   const viaPointer = self[RAW];
@@ -94,7 +94,7 @@ function convertToLazyBoundMethod(
         if (typeof bound === 'function') return bound;
       } else raw = resolveRaw(this, inner);
 
-      return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
+      return (raw[superKey] ??= originalFn.bind(raw));
     },
     set(this: any, newFn: any) {
       resolveRaw(this)[superKey] = newFn;
@@ -252,8 +252,7 @@ export function Reactive<C extends new (...args: any) => any>(
         writable: true,
         value: function (this: any, ...args: any[]) {
           const raw = resolveRaw(this);
-          const scope =
-            raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
+          const scope = (raw[SCOPE] ??= effectScope(true /* detached */));
           return scope.run(() => register(...args));
         },
       });

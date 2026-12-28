@@ -83,7 +83,7 @@ describe('PieceModel', () => {
   // domain-invariant: $PieceModel — If the base changes, then one PATCH goes out after the pause and the fresh piece replaces the tabs
   it('autosaves one PATCH after the pause, never per keystroke, and adopts the regenerated piece', async () => {
     const model = new PieceModel.Class();
-    Object.defineProperty(model, '$app', { value: { pieceId: 1, reportFailure() {} } as never });
+    Object.defineProperty(model, 'app', { value: { pieceId: 1, reportFailure() {} } as never });
     await model.load();
     expect(model.baseDraft.value).toBe('One.\n\n---\n\nTwo.');
     for (const character of ' more') {
@@ -107,7 +107,7 @@ describe('PieceModel', () => {
 
   it('tabs: add selects the new expression, changed replaces in place, archived drops it', async () => {
     const model = new PieceModel.Class();
-    Object.defineProperty(model, '$app', { value: { pieceId: 1, reportFailure() {} } as never });
+    Object.defineProperty(model, 'app', { value: { pieceId: 1, reportFailure() {} } as never });
     await model.load();
     expect(model.activeExpression?.id).toBe(10);
     expect(model.tabLabel(model.expressions[0])).toBe('X post');

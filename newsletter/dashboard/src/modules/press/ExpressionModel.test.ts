@@ -103,7 +103,7 @@ function make(expression = thread()) {
     if (event === 'changed') changed.push(payload);
     else removed.push(payload);
   }) as ExpressionModel.Emits);
-  Object.defineProperty(model, '$app', { value: { reportFailure() {} } as never });
+  Object.defineProperty(model, 'app', { value: { reportFailure() {} } as never });
   return model;
 }
 

@@ -26,7 +26,7 @@ describe('SentModel', () => {
   // domain-invariant: $SentModel — If a filter matches any of piece, platform, venue, url or kind, then the row stays
   it('loads the ledger and filters across every column', async () => {
     const model = new SentModel.Class();
-    Object.defineProperty(model, '$app', { value: { reportFailure() {}, openPiece() {} } as never });
+    Object.defineProperty(model, 'app', { value: { reportFailure() {}, openPiece() {} } as never });
     await model.load();
     expect(model.filtered).toHaveLength(2);
     model.filter.value = 'r/vue';

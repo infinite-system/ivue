@@ -34,6 +34,8 @@ export default defineConfig({
     // libCss(),
   ],
   build: {
+    // What the engine asks of a browser already (`Object.hasOwn`): nothing is lowered
+    target: 'es2022',
     minify: 'esbuild',
     cssCodeSplit: true,
     lib: {

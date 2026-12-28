@@ -69,7 +69,7 @@ describe('QueueModel', () => {
   // domain-invariant: $QueueModel — If a job has an expression, then cancel goes through the expression so its status returns to approved
   it('labels jobs by their expression, shows due text without skipped segments, cancels through the right door', async () => {
     const model = new QueueModel.Class();
-    Object.defineProperty(model, '$app', { value: { reportFailure() {}, openPiece() {} } as never });
+    Object.defineProperty(model, 'app', { value: { reportFailure() {}, openPiece() {} } as never });
     await model.load();
     expect(model.jobLabel(model.upcoming[0])).toBe('LinkedIn post @ LinkedIn');
     expect(model.jobLabel(model.upcoming[1])).toContain('tweet plain tweet');
