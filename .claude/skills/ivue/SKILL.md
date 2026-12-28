@@ -24,6 +24,7 @@ constructor, state, props, derived, methods.
 import { computed, onMounted, ref, shallowRef, watch, type ExtractPropTypes, type PropType, type ShallowUnwrapRef } from 'vue';
 import { cached, Reactive, type ExtractEmitTypes, type ExtractPropDefaultTypes } from 'ivue';
 import { definePropTypes, propsWithDefaults } from 'ivue/extras';
+import { useProjectStore } from './project.store';
 
 class $Box {
   // ===== CONTRACT: always four getters =====
@@ -76,6 +77,9 @@ class $Box {
   get title() {
     return this.props.title;
   }
+  get hasTitle() {
+    return this.title !== '';
+  }
   get area() {
     return this.props.size * this.height.value;
   }
@@ -93,7 +97,11 @@ class $Box {
 
   // ===== METHODS =====
   sortRows() {
-    return [...this.rows.value].sort(byScore);
+    return [...this.rows.value].sort((row, other) => other.score - row.score);
+  }
+
+  grow() {
+    this.height.value++;
   }
 
   focus() {
@@ -115,6 +123,7 @@ export namespace Box {
   export type Exposed = ShallowUnwrapRef<Instance>;
   export interface Row {
     id: string;
+    name: string;
     score: number;
   }
 }
@@ -124,10 +133,14 @@ export namespace Box {
   beside the class: a child could not override it.
 - A class with no component has no contract. One that is never `new`ed, a bag of functions, is
   `export let Class = $Class`, with no `Reactive()`.
+- A getter returns a ref always or never. One that first returns a plain value is a plain getter from then on, for every
+  instance, and a ref it returns later is a new one at each read.
+- A parent's constructor runs before a child's fields are set. What it needs of a child is a getter or a method.
 - Where classes hold raw instances of each other, add `export type Model = InstanceType<typeof Class>` for
   collections and parameters. `Instance` is for unwrapping surfaces alone.
 - Generic: `export let Class = Reactive($Class) as unknown as typeof $Class;` and
-  `export type Instance<T extends Item> = ReactiveInstance<$Scroller<T>>;`
+  `export type Instance<T extends Item> = ReactiveInstance<$Scroller<T>>;` Its component casts the one prop no runtime map
+  can say: `defineProps(Scroller.Class.props) as unknown as Scroller.Props<T>`.
 
 ## A plain getter, not `computed()`
 
@@ -149,6 +162,15 @@ read well: a name for a condition is free. Take `computed()` when you can say wh
 2. **The result often stays the same while its refs change,** and drawing again is what costs: `scrollTop` moves with every pixel,
    `firstRow` only now and then.
 3. **Somebody needs a ref to hold:** a `v-model` with a setter, a prop or a composable that takes a ref.
+
+```ts
+get fahrenheit() {
+  return computed({
+    get: () => this.toFahrenheit(),
+    set: (degrees: number) => this.setFahrenheit(degrees),
+  });
+}
+```
 
 ## The component: copy this shape
 
@@ -189,6 +211,9 @@ defineExpose(box as Box.Instance);
   named for what it means (`box.canEdit`, `box.sendLabel`, `media.exists(index)`). Structure stays: `v-if` on a name, `v-for`.
 - An item of a `v-for` keeps its refs: `item.title.value`. A component that replaces its instance destructures nothing.
 - A state name never equals a prop's: it would hide the prop.
+- Slots are a type, `Box.Slots`, given to `defineSlots<Box.Slots>()`.
+- Vue fills in a prop that is absent, never the missing part of an object that is there. For a prop of settings the
+  constructor says `this.props = nestedProps(props, this.self.propsDefaults)` (`ivue/extras`), once.
 - One event, one handler, named for it: a cancel has `onPointerCancel`, though its body is one line.
 - Type a template ref to it as `ShallowUnwrapRef<Box.Instance>`; read it with `?.`, since it is null until mounted.
 
@@ -219,7 +244,10 @@ class $ContactFields extends Fields.$Class {
 - A field is set while files are still loading. One that reads another class can meet `undefined`: use `@cached`.
 - A registry behind `@cached` would be a new, empty one for each child. It is a field.
 - **An instance reads its own statics by `this.self.MAX`,** never `Box.Class.MAX`, which would miss a child's. Two reads or
-  a loop: `const { self } = this;`. Only its own class reads a static? Then a plain instance getter is enough.
+  a loop: `const { self } = this;`. A child that adds statics writes `self` again with its own type. Only its own class
+  reads a static? Then a plain instance getter is enough.
+- **An override keeps what the parent promised.** Over a field stands a field (`{ ...super.TABLE, mine: 1 }`) or a `@cached`
+  getter, the same object at each read. Over a `static get` stands a getter, a new one at each.
 
 ## Calling another class
 
@@ -272,6 +300,8 @@ interface $Session extends ReactiveHelpers {} // types $watch and its two siblin
 
 - The source is a function: `watch(() => box.area, …)`. `watch(box.area, …)` watches a dead number.
 - A callback and a `computed` hold one call to a method. Never `computed(this.sortRows)`: Vue hands it the old value.
+- Made inside a component or another scope, an instance that uses `this.$watch` can end with it:
+  `getCurrentScope() && onScopeDispose(() => this.$stopEffects());`
 - `$stopEffects({ reset: false })` ends the watchers and keeps the values, to be started again.
 - ivue calls nothing by itself: no `init()`, no teardown.
 
@@ -300,7 +330,8 @@ What asks Vue who is being set up (`useQuasar`, `useRouter`, `useRoute`, `useSlo
 constructor, since a first read from a click comes too late: `constructor() { void this.quasar; }`.
 
 Never a store in a field (`app = useApp()` runs too early), nor handed down as a prop. Props are for what differs
-between instances. A store outlives components, so it watches by `this.$watch`.
+between instances. A store outlives components, so it watches by `this.$watch`. One to be read with no `.value` returns
+`reactive(new AppStore.Class() as AppStore.Instance)` from `shared`; `use()` stays the one door.
 
 ## On a server, and in a page with no build
 
