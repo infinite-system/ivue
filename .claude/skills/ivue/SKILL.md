@@ -304,7 +304,7 @@ The values stand in plain storage; the refs only say "read again". Whoever makes
 - **In a hot loop** read once above the loop: the ref (`const { count } = this;`), the class, the table. Do less first
   (fewer samples, one result for each batch), then hoist.
 
-## Names and air
+## Naming and spacing
 
 Words of the domain, whole: `row`, `cellValue`, `previousTotal`, never `r`, `cv`, `old`; in loops, callbacks, `v-for`
 and tests as well. A yes or no is `isOpen`, `hasRows`. CAPITALS are constants nobody writes into.
