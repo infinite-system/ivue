@@ -12,7 +12,8 @@ Three lines carry everything else:
 - **What follows from state is a plain getter.** It costs nothing and is reactive by what it reads.
 - **The namespace is the seam.** Others read `X.Class` late, so it can be replaced; children extend `X.$Class`.
 
-`ivue` must be a dependency (or a local module that re-exports it; never both). The reasons and
+`ivue` must be a dependency (or a local module that re-exports it; never both). Code with no Vue, a server's, takes `cached` from
+`ivue/cached`. In a page with no build a getter returns `cached(value)`, as it returns `ref(0)`. The reasons and
 measurements behind each rule are on https://ivue.dev/guide/standard.
 
 ## The class: copy this shape
@@ -22,7 +23,8 @@ constructor, state, props, derived, methods.
 
 ```ts
 import { computed, onMounted, ref, shallowRef, watch, type ExtractPropTypes, type PropType, type ShallowUnwrapRef } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive, type ExtractEmitTypes, type ExtractPropDefaultTypes } from 'ivue';
+import { cached, Reactive, type ExtractEmitTypes, type ExtractPropDefaultTypes } from 'ivue';
+import { definePropTypes, propsWithDefaults } from 'ivue/extras';
 
 class $Box {
   // ===== CONTRACT: always four getters =====
@@ -85,8 +87,8 @@ class $Box {
     return computed(() => this.sortRows());
   }
 
-  // A store or composable: `$` keeps the whole result for the instance.
-  protected get $project() {
+  // A store, a composable, another model: `@cached` keeps what it returns, one for each instance.
+  @cached protected get project() {
     return useProjectStore();
   }
 
@@ -202,7 +204,7 @@ defineExpose(box as Box.Instance);
 | The same, but making it needs another class | `static readonly backend = new LazyShared(() => new Backend.Class())`, read `.value` |
 
 ```ts
-import { cached } from 'ivue/extras';
+import { cached } from 'ivue';
 
 class $ContactFields extends Fields.$Class {
   static override readonly MAX: number = 7;
@@ -212,8 +214,9 @@ class $ContactFields extends Fields.$Class {
 }
 ```
 
-- `@cached` works its getter out at the first read and stores it, one for each class that reads it, through that class's own
-  overrides. It never refreshes: what has to change is state, and a ref.
+- `@cached` works its getter out at the first read and stores it: a static's for each class that reads it, through that
+  class's own overrides, an instance's for each instance, until `$stopEffects()`. It never refreshes: what has to change
+  is state, and a ref.
 - A field is set while files are still loading. One that reads another class can meet `undefined`: use `@cached`.
 - A registry behind `@cached` would be a new, empty one for each child. It is a field.
 - **An instance reads its own statics by `this.self.MAX`,** never `Box.Class.MAX`, which would miss a child's. Two reads or
@@ -289,10 +292,13 @@ class $AppStore {
 }
 
 // whoever needs it
-protected get $app() {
+@cached protected get app() {
   return AppStore.Class.use();
 }
 ```
+
+What asks Vue who is being set up (`useQuasar`, `useRouter`, `useRoute`, any `inject`) must be read once in the
+constructor, since a first read from a click comes too late: `constructor() { void this.quasar; }`.
 
 Never a store in a field (`app = useApp()` runs too early), nor handed down as a prop. Props are for what differs
 between instances. A store outlives components, so it watches by `this.$watch`.
@@ -345,6 +351,7 @@ lines, another kind, and every method.
 | A child's constant is ignored | read by `X.Class`, not by `this.self` |
 | `Cannot read properties of undefined` while loading | another class read in a field or at the top of a file |
 | A static's `this` is undefined | it was handed on without its class |
+| "Invalid or unexpected token" in the browser, tests green | nothing compiles the `@`: `esbuild: { target: 'es2022' }` in Vite's config |
 
 ## Before you hand it over
 
