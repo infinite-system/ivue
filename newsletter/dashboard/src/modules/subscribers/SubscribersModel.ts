@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -13,7 +13,7 @@ class $SubscribersModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -112,7 +112,7 @@ class $SubscribersModel {
       this.applyPage(page);
       this.lists.value = lists;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -201,11 +201,11 @@ class $SubscribersModel {
     if (!emails.length) return;
     try {
       const message = await action(emails);
-      this.$app.notify(message, 'success');
+      this.app.notify(message, 'success');
       this.selectedEmails.value = [];
       await this.refresh();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -218,12 +218,12 @@ class $SubscribersModel {
         name: this.addName.value.trim(),
         list: this.addList.value.trim() || 'newsletter',
       });
-      this.$app.notify(`Added ${email}.`, 'success');
+      this.app.notify(`Added ${email}.`, 'success');
       this.addEmail.value = '';
       this.addName.value = '';
       await this.refresh();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 

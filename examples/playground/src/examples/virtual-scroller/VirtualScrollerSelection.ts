@@ -1,5 +1,5 @@
 // VirtualScrollerSelection.ts — text selection over a VIRTUAL list, hosted
-// by the scroller: one instance per scroller, reached through a `$`-getter.
+// by the scroller: one instance per scroller, reached through a `@cached` getter.
 //
 // The problem: a native selection is anchored to DOM nodes, and a virtual
 // list recycles its nodes. The moment a row scrolls out, the browser's
@@ -20,13 +20,13 @@
 //     bookkeeping, and the three pointer-agnostic primitives every input
 //     gesture calls — begin at a point, extend to a point, end.
 //   - the gestures: the mouse handlers are thin methods here; the touch
-//     gesture (long press) is its own hosted class, reached through `$touch`.
+//     gesture (long press) is its own hosted class, reached through `touch`.
 //
 // What it needs from the scroller arrives through the Owner interface: the
 // frame and wrapper elements, the window it renders, the axis, a row's
 // text by index, the creep factor, and a way to scroll by a signed delta.
 import { ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Static } from '../../Static';
 import { VirtualScrollerSelectionTouch } from './VirtualScrollerSelectionTouch';
 
@@ -675,7 +675,7 @@ class $VirtualScrollerSelection {
   // device; the earlier implementation, which rode the system's native
   // selection, is gone (the tag touch-selection-native-rollback marks the
   // last build that used it).
-  protected get $touch() {
+  @cached protected get touch() {
     return new VirtualScrollerSelectionTouch.Class(this);
   }
 
@@ -730,7 +730,7 @@ class $VirtualScrollerSelection {
    *  double tap as much as a drag; elsewhere only a touch-made one. */
   get showsCopyChip() {
     if (!this.hasSelection) return false;
-    return this.$touch.selected.value || this.$touch.paintsSelection;
+    return this.touch.selected.value || this.touch.paintsSelection;
   }
 
   // MUTABLE STATE — the chip just copied; it says so for a moment.
@@ -804,7 +804,7 @@ class $VirtualScrollerSelection {
     // a list that refuses selection attaches nothing: no touch class, no native adoption
     // invariant: A list may refuse selection (examples/playground/src/examples/virtual-scroller/virtual-scroller.invariants.md)
     if (!this.owner.selectionEnabled) return;
-    this.$touch.attach(element);
+    this.touch.attach(element);
     document.addEventListener('selectionchange', this.onSelectionChange);
   }
 
@@ -812,7 +812,7 @@ class $VirtualScrollerSelection {
     if (this.copiedMoment.timer !== null) clearTimeout(this.copiedMoment.timer);
     this.copiedMoment.timer = null;
     this.end();
-    this.$touch.dispose();
+    this.touch.dispose();
     document.removeEventListener('selectionchange', this.onSelectionChange);
   }
 
@@ -940,7 +940,7 @@ class $VirtualScrollerSelection {
     // the range becomes the native selection (copy, iOS handles) — unless
     // the touch class draws touch ranges itself, in which case the paint
     // stays and the range stays a touch range until cleared.
-    if (this.input.touch && !this.$touch.paintsSelection) {
+    if (this.input.touch && !this.touch.paintsSelection) {
       this.input.touch = false;
       this.applyHighlight();
     }
@@ -962,7 +962,7 @@ class $VirtualScrollerSelection {
     if (!isPrimaryButton || this.self.isInteractive(event.target)) return;
     // A touch is followed by synthesized mouse events; on a device where
     // the touch class owns selection they must not start a second one.
-    if (this.$touch.paintsSelection && this.$touch.recentTouch) return;
+    if (this.touch.paintsSelection && this.touch.recentTouch) return;
     // The second click of a double click selects the word, the third the
     // row — the browser's own multi-click units, which the preventDefault
     // below would otherwise take away with the drag-selection. Off by
@@ -1043,7 +1043,7 @@ class $VirtualScrollerSelection {
     this.end();
     this.anchor.value = null;
     this.focus.value = null;
-    this.$touch.onSelectionCleared();
+    this.touch.onSelectionCleared();
     // Drop the native highlight too, but only if it is ours — never touch
     // a selection the user made elsewhere on the page.
     const selection = window.getSelection();
@@ -1091,8 +1091,8 @@ class $VirtualScrollerSelection {
    *  range is not a finger's, since a native highlight needs no help to
    *  follow a scroll. */
   followTouch() {
-    if (!this.$touch.paintsSelection || !this.input.touch || !this.hasSelection) return;
-    this.$touch.follow();
+    if (!this.touch.paintsSelection || !this.input.touch || !this.hasSelection) return;
+    this.touch.follow();
   }
 
   applyHighlight() {
@@ -1105,13 +1105,13 @@ class $VirtualScrollerSelection {
     // itself and the native selection is never created (see
     // VirtualScrollerSelectionTouch). A mouse's range on the same
     // device stays native, Ctrl+C included.
-    if (this.$touch.paintsSelection && this.input.touch) {
+    if (this.touch.paintsSelection && this.input.touch) {
       this.highlight.painted = true;
-      this.$touch.paint(this.visibleDomRange());
+      this.touch.paint(this.visibleDomRange());
       return;
     }
     this.highlight.painted = Boolean(this.range);
-    this.$touch.paint(null);
+    this.touch.paint(null);
     const range = this.range;
     const wrapper = this.owner.itemsWrapperElement.value;
     const selection = window.getSelection();
@@ -1208,7 +1208,7 @@ class $VirtualScrollerSelection {
     if (this.dragging.value) return;
     // While a finger holds, the selectability lock hides the native
     // selection; that collapse is the lock's, not a dismissal.
-    if (this.$touch.holding) return;
+    if (this.touch.holding) return;
     const wrapper = this.owner.itemsWrapperElement.value;
     const selection = window.getSelection();
     if (!wrapper || !selection) return;
@@ -1237,7 +1237,7 @@ class $VirtualScrollerSelection {
     this.native.applied = this.self.selectionSignature(selection);
     this.listenForOutsidePress();
     // A finger made it: offer the chip, since a phone has no Ctrl+C.
-    if (window.matchMedia?.('(pointer: coarse)').matches) this.$touch.selected.value = true;
+    if (window.matchMedia?.('(pointer: coarse)').matches) this.touch.selected.value = true;
     this.followHandle(selection);
   }
 

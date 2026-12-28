@@ -4,7 +4,7 @@
 // plain-field write triggers nothing — that's the point the demo makes —
 // so a post-flush watcher does the mirroring).
 import { onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Thermo } from './Thermo';
 
 class $DerivedExample {
@@ -13,21 +13,16 @@ class $DerivedExample {
   }
 
   // HOSTED model — created on first touch, held for the life of the view
-  protected get $thermo() {
+  @cached get thermo() {
     return new Thermo.Class();
-  }
-
-  /** The model, exposed for the template's dotted reads. */
-  get thermo() {
-    return this.$thermo;
   }
 
   // FORWARDED cells — the model's refs, so the SFC destructures ONE instance
   get celsius(): Ref<number> {
-    return this.$thermo.celsius;
+    return this.thermo.celsius;
   }
   get status(): ComputedRef<string> {
-    return this.$thermo.status;
+    return this.thermo.status;
   }
 
   // Unrelated state — changing it re-renders the demo without touching celsius.
@@ -43,7 +38,7 @@ class $DerivedExample {
 
   // DERIVED — plain getters
   get fahrenheit() {
-    return this.$thermo.fahrenheit;
+    return this.thermo.fahrenheit;
   }
   get reRenderLabel() {
     return `re-render (${this.ticks.value})`;
@@ -57,8 +52,8 @@ class $DerivedExample {
   }
 
   syncRunCounters() {
-    this.fahrenheitRunsShown.value = this.$thermo.runs.fahrenheit;
-    this.statusRunsShown.value = this.$thermo.runs.status;
+    this.fahrenheitRunsShown.value = this.thermo.runs.fahrenheit;
+    this.statusRunsShown.value = this.thermo.runs.status;
   }
 
   reRender() {

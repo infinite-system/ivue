@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Static } from 'ivue/extras';
 import { Notify } from 'quasar';
 import { ref, shallowRef, watch } from 'vue';
@@ -38,7 +38,7 @@ class $ExpressionModel {
     return this.constructor as typeof $ExpressionModel;
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -544,7 +544,7 @@ class $ExpressionModel {
       }
       await this.saveImages(target, urls);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.busy.value = false;
     }
@@ -630,7 +630,7 @@ class $ExpressionModel {
       this.emit('changed', fresh);
     } catch (error) {
       this.saveState.value = 'error';
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -709,7 +709,7 @@ class $ExpressionModel {
       await Api.Class.pressAct(this.record.id, 'archive');
       this.emit('removed', this.record.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -801,7 +801,7 @@ class $ExpressionModel {
     try {
       this.revisions.value = await Api.Class.pressRevisions(this.record.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -871,7 +871,7 @@ class $ExpressionModel {
       this.emit('changed', fresh);
       if (message) Notify.create({ type: 'positive', message });
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.busy.value = false;
     }

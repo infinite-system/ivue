@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -11,7 +11,7 @@ class $SocialsSettingsModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -60,7 +60,7 @@ class $SocialsSettingsModel {
       this.templateDraft.value = settings.tweetTemplate;
       this.contentTemplateDraft.value = settings.tweetContentTemplate;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -77,9 +77,9 @@ class $SocialsSettingsModel {
       this.settings.value = saved;
       this.templateDraft.value = saved.tweetTemplate;
       this.contentTemplateDraft.value = saved.tweetContentTemplate;
-      this.$app.notify('Tweet templates saved.', 'success');
+      this.app.notify('Tweet templates saved.', 'success');
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.saving.value = false;
     }

@@ -6,7 +6,7 @@ Goal: Prove the editor model is a faithful pipe: every document change leaves as
 Impossible if true: a file that is not an image or video reaches the asset store from the editor
 */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { EditorModel } from './EditorModel';
 import type { Editor } from '@tiptap/vue-3';
 import { Api } from '../platform/Api';
@@ -56,7 +56,7 @@ const failures: unknown[] = [];
 class $Harness extends EditorModel.$Class {
   declare fake: FakeEditor;
 
-  protected get $app() {
+  @cached protected get app() {
     return { reportFailure: (error: unknown) => failures.push(error) } as unknown as AppStore.Instance;
   }
 

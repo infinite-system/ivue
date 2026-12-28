@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Static } from 'ivue/extras';
 import { nextTick, ref, shallowRef, watch } from 'vue';
 import {
@@ -64,7 +64,7 @@ class $ReleaseCalendarModel {
     return this.constructor as typeof $ReleaseCalendarModel;
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -449,7 +449,7 @@ class $ReleaseCalendarModel {
         });
         this.replaceExpression(fresh);
       } catch (error) {
-        this.$app.reportFailure(error);
+        this.app.reportFailure(error);
       }
     }
   }
@@ -480,7 +480,7 @@ class $ReleaseCalendarModel {
       }
       if (this.openId.value === entry.id) this.openExpressions.value = [...seen.values()];
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loadingCopy.value = false;
     }
@@ -525,7 +525,7 @@ class $ReleaseCalendarModel {
 
   openInPress() {
     const row = this.activeExpression;
-    if (row) this.$app.openPiece(row.pieceId);
+    if (row) this.app.openPiece(row.pieceId);
   }
 
   /** the entry's day at the launch hour, local */
@@ -540,7 +540,7 @@ class $ReleaseCalendarModel {
       const fresh = await Api.Class.pressAct(single.id, 'schedule', { dueAt });
       this.replaceExpression(fresh);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 

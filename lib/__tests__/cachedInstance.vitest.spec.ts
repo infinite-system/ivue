@@ -66,22 +66,36 @@ it('is stored in a class that is not reactive too', () => {
   expect(one.list).toBe(one.list);
   expect(one.list).not.toBe(other.list);
 });
-it('is asked for by a call where nothing compiles the @', () => {
-  class $Fields {
-    static get NAMES() {
-      return ['first_name'];
+it('is returned through, where nothing compiles the @, as a ref is', () => {
+  let made = 0;
+  class $Cart {
+    get shop(): { name: string; by?: string } {
+      made += 1;
+      return cached({ name: 'Oslo' });
     }
-    get quasar() {
-      return {};
+    get none() {
+      made += 1;
+      return cached(null);
     }
   }
-  cached($Fields, 'NAMES');
-  cached($Fields.prototype, 'quasar');
-  const Fields = Reactive($Fields);
-  expect(Fields.NAMES).toBe(Fields.NAMES);
-  const [one, other] = [new Fields(), new Fields()];
-  expect(one.quasar).toBe(one.quasar);
-  expect(one.quasar).not.toBe(other.quasar);
+  class $Child extends $Cart {
+    override get shop() {
+      return cached({ ...super.shop, by: 'child' });
+    }
+  }
+  const [Cart, Child] = [Reactive($Cart), Reactive($Child)];
+  const [one, other, child] = [new Cart(), new Cart(), new Child()];
+  expect(one.shop).toEqual({ name: 'Oslo' });
+  expect(one.shop).toBe(one.shop);
+  expect(one.shop).not.toBe(other.shop);
+  expect(child.shop).toEqual({ name: 'Oslo', by: 'child' });
+  expect(child.shop).toBe(child.shop);
+  made = 0;
+  expect([one.none, one.none]).toEqual([null, null]);
+  expect(made).toBe(1);
+  const before = one.shop;
+  one.$stopEffects();
+  expect(one.shop).not.toBe(before);
 });
 it('is the only way: a name that begins with $ is a getter like any other', () => {
   class $Old {

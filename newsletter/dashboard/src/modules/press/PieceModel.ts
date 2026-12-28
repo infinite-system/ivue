@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Static } from 'ivue/extras';
 import { Notify } from 'quasar';
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
@@ -29,7 +29,7 @@ class $PieceModel {
     return this.constructor as typeof $PieceModel;
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -91,7 +91,7 @@ class $PieceModel {
   /* ---- derivations ---- */
 
   get id(): number {
-    return this.$app.pieceId;
+    return this.app.pieceId;
   }
 
   get expressions(): Api.PressExpression[] {
@@ -178,7 +178,7 @@ class $PieceModel {
       this.adopt(piece);
       this.postings.value = await Api.Class.pressPostings(this.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -241,7 +241,7 @@ class $PieceModel {
       if (this.isDirty) this.onDraftInput();
     } catch (error) {
       this.saveState.value = 'error';
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -278,7 +278,7 @@ class $PieceModel {
       this.activeExpressionId.value = created.id;
       Notify.create({ message: `${PressKinds.Class.label(entry.kind)} added${entry.mode === 'derived' ? ' from the base' : ''}` });
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.adding.value = false;
     }
@@ -309,7 +309,7 @@ class $PieceModel {
     try {
       this.postings.value = await Api.Class.pressPostings(this.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -320,7 +320,7 @@ class $PieceModel {
     try {
       this.baseRevisions.value = await Api.Class.pressBaseRevisions(this.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -335,7 +335,7 @@ class $PieceModel {
       await this.load();
       Notify.create({ type: 'positive', message: 'Base restored — derived expressions regenerated' });
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 

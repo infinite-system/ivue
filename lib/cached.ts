@@ -1,4 +1,8 @@
-/** Under this a `@cached` getter hands `Reactive()` what it computes, so an instance's is stored and read as a Ref cell is. */
+/**
+ * The mark `Reactive()` knows a kept value by, one for every copy of ivue in a
+ * page: under it a `@cached` getter has what it computes, and a value returned
+ * through `cached()` has the mark itself.
+ */
 export const CACHED = Symbol.for('ivue.cached');
 
 /**
@@ -31,11 +35,16 @@ export const CACHED = Symbol.for('ivue.cached');
  *
  * It takes both forms of decorators: the standard one, and the older one a
  * compiler uses under `experimentalDecorators`. In a page with no build step,
- * where a browser reads no `@`, it is called with what holds the getter and its
- * name, before `Reactive()`:
+ * where a browser reads no `@`, a getter of a `Reactive()` class returns its
+ * value through it, the way it returns a `ref()`; a class's own values are
+ * static fields there:
  *
- *   cached($Fields, 'NAMES');
- *   cached($Page.prototype, 'quasar');
+ *   class $Page {
+ *     static NAMES = ['first_name'];
+ *     get quasar() {
+ *       return cached(useQuasar());
+ *     }
+ *   }
  */
 export function cached<Value>(
   getter: () => Value,
@@ -46,21 +55,13 @@ export function cached(
   key: string | symbol,
   descriptor: PropertyDescriptor,
 ): PropertyDescriptor;
-export function cached(target: object, key: string | symbol): void;
+export function cached<Value>(value: Value): Value;
 export function cached(
-  getterOrTarget: object,
-  contextOrKey: ClassGetterDecoratorContext | string | symbol,
+  getterOrTarget: unknown,
+  contextOrKey?: ClassGetterDecoratorContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
-  if (!descriptor && typeof contextOrKey !== 'object') {
-    const own = Object.getOwnPropertyDescriptor(getterOrTarget, contextOrKey)!;
-    Object.defineProperty(
-      getterOrTarget,
-      contextOrKey,
-      cached(getterOrTarget, contextOrKey, own),
-    );
-    return;
-  }
+  if (!contextOrKey) return { [CACHED]: CACHED, value: getterOrTarget };
 
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,

@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef, watch } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -10,14 +10,14 @@ import { AppStore } from '../app/AppStore';
 class $SubscriberModel {
   constructor() {
     watch(
-      () => this.$app.subscriberEmail,
+      () => this.app.subscriberEmail,
       (email) => this.onEmailChanged(email),
       { immediate: true },
     );
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -38,16 +38,16 @@ class $SubscriberModel {
   }
 
   get activeTab(): AppStore.SubscriberTabName {
-    return this.$app.subscriberTab;
+    return this.app.subscriberTab;
   }
 
   // ---- derived ----
   get isOpen() {
-    return Boolean(this.$app.subscriberEmail);
+    return Boolean(this.app.subscriberEmail);
   }
 
   get email() {
-    return this.$app.subscriberEmail;
+    return this.app.subscriberEmail;
   }
 
   get displayName() {
@@ -98,7 +98,7 @@ class $SubscriberModel {
   }
 
   openTab(tab: AppStore.SubscriberTabName) {
-    this.$app.openSubscriberTab(tab);
+    this.app.openSubscriberTab(tab);
   }
 
   tabLabel(tab: AppStore.SubscriberTabName) {
@@ -135,21 +135,21 @@ class $SubscriberModel {
     try {
       this.detail.value = await Api.Class.subscriber(email);
     } catch (error) {
-      this.$app.reportFailure(error);
-      this.$app.closeSubscriber();
+      this.app.reportFailure(error);
+      this.app.closeSubscriber();
     } finally {
       this.loading.value = false;
     }
   }
 
   close() {
-    this.$app.closeSubscriber();
+    this.app.closeSubscriber();
   }
 
   // Every history slug previews — the Worker serves the welcome email's
   // preview from its own asset, catalog posts from the catalog.
   openPost(slug: string) {
-    this.$app.openEmailPreview(slug);
+    this.app.openEmailPreview(slug);
   }
 }
 

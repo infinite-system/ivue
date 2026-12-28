@@ -1,0 +1,94 @@
+/**
+ * The mark `Reactive()` knows a kept value by, one for every copy of ivue in a
+ * page: under it a `@cached` getter has what it computes, and a value returned
+ * through `cached()` has the mark itself.
+ */
+export const CACHED = Symbol.for('ivue.cached');
+
+/**
+ * A getter whose result is stored: worked out at the first read, and handed out
+ * at every read after it. A static one has a result for each class that reads
+ * it, one of an instance a result for each instance, until `$stopEffects()`.
+ *
+ *   class $Fields {
+ *     @cached static get NAMES() {
+ *       return ['first_name', ...this.OWN];
+ *     }
+ *   }
+ *   class $ContactFields extends $Fields {
+ *     @cached static override get NAMES() {
+ *       return [...super.NAMES, 'email'];
+ *     }
+ *   }
+ *
+ *   class $Page {
+ *     @cached get quasar() {
+ *       return useQuasar();
+ *     }
+ *   }
+ *
+ * A class that extends another has a result of its own, worked out through its
+ * own overrides, and `super` reaches the parent's getter: the result is stored
+ * under a symbol of the accessor, never under its name.
+ *
+ * It never refreshes. A value that has to change is state, and belongs in a ref.
+ *
+ * It takes both forms of decorators: the standard one, and the older one a
+ * compiler uses under `experimentalDecorators`. In a page with no build step,
+ * where a browser reads no `@`, a getter of a `Reactive()` class returns its
+ * value through it, the way it returns a `ref()`; a class's own values are
+ * static fields there:
+ *
+ *   class $Page {
+ *     static NAMES = ['first_name'];
+ *     get quasar() {
+ *       return cached(useQuasar());
+ *     }
+ *   }
+ */
+export function cached<Value>(
+  getter: () => Value,
+  context: ClassGetterDecoratorContext,
+): () => Value;
+export function cached(
+  target: object,
+  key: string | symbol,
+  descriptor: PropertyDescriptor,
+): PropertyDescriptor;
+export function cached<Value>(value: Value): Value;
+export function cached(
+  getterOrTarget: unknown,
+  contextOrKey?: ClassGetterDecoratorContext | string | symbol,
+  descriptor?: PropertyDescriptor,
+): unknown {
+  if (!contextOrKey) return { [CACHED]: CACHED, value: getterOrTarget };
+
+  const compute = (descriptor ? descriptor.get : getterOrTarget) as (
+    this: object,
+  ) => unknown;
+  const name = descriptor
+    ? contextOrKey
+    : (contextOrKey as ClassGetterDecoratorContext).name;
+  const storedUnder = Symbol(String(name));
+
+  function read(this: object): unknown {
+    const stored = (this as Record<symbol, Stored | undefined>)[storedUnder];
+    // One found through the prototype chain is a parent's, not this class's own
+    if (stored?.owner === this) return stored.value;
+    const value = compute.call(this);
+    Object.defineProperty(this, storedUnder, {
+      configurable: true,
+      value: { owner: this, value },
+    });
+    return value;
+  }
+
+  (read as unknown as Record<symbol, unknown>)[CACHED] = compute;
+
+  return descriptor ? { ...descriptor, get: read } : read;
+}
+
+interface Stored {
+  owner: object;
+  value: unknown;
+}

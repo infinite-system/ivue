@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Static } from 'ivue/extras';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Editor } from '@tiptap/vue-3';
@@ -38,7 +38,7 @@ class $EditorModel {
     return this.constructor as typeof $EditorModel;
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -272,7 +272,7 @@ class $EditorModel {
         const stored = await Api.Class.pressUploadAsset(file);
         this.insertAsset(stored, file);
       } catch (error) {
-        this.$app.reportFailure(error);
+        this.app.reportFailure(error);
       } finally {
         this.uploading.value--;
       }

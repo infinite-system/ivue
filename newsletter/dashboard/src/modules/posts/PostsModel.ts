@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef, watch } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -15,14 +15,14 @@ class $PostsModel {
     watch(
       // a plain getter as a watch source — leaf-tracked through the
       // router's currentRoute ref
-      () => this.$app.emailPreviewSlug,
+      () => this.app.emailPreviewSlug,
       (slug) => this.onPreviewSlugChanged(slug),
       { immediate: true },
     );
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -43,7 +43,7 @@ class $PostsModel {
   }
 
   get previewSlug() {
-    return this.$app.emailPreviewSlug;
+    return this.app.emailPreviewSlug;
   }
 
   isPreviewed(slug: string) {
@@ -58,7 +58,7 @@ class $PostsModel {
         (first, second) => second.timestamp - first.timestamp,
       );
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -73,7 +73,7 @@ class $PostsModel {
     try {
       this.previewHtml.value = await Api.Class.previewHtml(slug);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.previewLoading.value = false;
     }

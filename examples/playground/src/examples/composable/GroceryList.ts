@@ -1,29 +1,24 @@
 // GroceryList.ts — the thing being edited. Every operation is a method
 // that records a labeled snapshot in the history it hosts, so undo and
 // redo are the history's cursor moving over states this class produced.
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { UndoHistory } from './UndoHistory';
 
 class $GroceryList {
-  // HOSTED composable-shaped model: the history behind a `$`-getter,
+  // HOSTED composable-shaped model: the history behind a `@cached` getter,
   // created on first touch, held for the life of this instance
-  protected get $history() {
+  @cached get history() {
     return new UndoHistory.Class();
-  }
-
-  /** The history, exposed for the template's buttons. */
-  get history() {
-    return this.$history;
   }
 
   /** The rail's rows — the history's entries, read as a plain value. */
   get steps() {
-    return this.$history.entries.value;
+    return this.history.entries.value;
   }
 
   // DERIVED — the list IS the current snapshot; nothing is stored twice
   get items() {
-    return this.$history.items;
+    return this.history.items;
   }
   get count() {
     return this.items.length;
@@ -46,12 +41,12 @@ class $GroceryList {
   // ACTIONS — each one records a step
   add() {
     const item = this.nextItem;
-    this.$history.push(`add ${item}`, [...this.items, item]);
+    this.history.push(`add ${item}`, [...this.items, item]);
   }
 
   double() {
     if (this.isEmpty) return;
-    this.$history.push(
+    this.history.push(
       'double everything',
       this.items.map((item) => this.doubled(item))
     );
@@ -67,12 +62,12 @@ class $GroceryList {
 
   sort() {
     if (this.isEmpty) return;
-    this.$history.push('sort A→Z', [...this.items].sort());
+    this.history.push('sort A→Z', [...this.items].sort());
   }
 
   reverse() {
     if (this.isEmpty) return;
-    this.$history.push('reverse', [...this.items].reverse());
+    this.history.push('reverse', [...this.items].reverse());
   }
 }
 

@@ -1,20 +1,15 @@
 // TaskBoard.ts — the board panel's view model: it reaches for the shared
-// ProjectStore through a `$`-getter (cached per instance, resolved on
+// ProjectStore through a `@cached` getter (cached per instance, resolved on
 // first touch) and owns the one piece of state that is the panel's alone,
 // the draft title of the task being added.
 import { ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { ProjectStore } from './ProjectStore';
 
 class $TaskBoard {
-  // STORE — injected by `$`-getter; every consumer gets the one instance
-  protected get $project() {
+  // STORE — injected by `@cached` getter; every consumer gets the one instance
+  @cached get project() {
     return ProjectStore.Class.use();
-  }
-
-  /** The store, exposed for the template's dotted reads. */
-  get project() {
-    return this.$project;
   }
 
   // MUTABLE STATE — the panel's own
@@ -29,11 +24,11 @@ class $TaskBoard {
 
   /** Whether a filter button is the active one (a per-item template condition). */
   isFilter(option: ProjectStore.TaskFilter) {
-    return this.$project.filter.value === option;
+    return this.project.filter.value === option;
   }
 
   submitTask() {
-    this.$project.addTask(this.newTaskTitle.value);
+    this.project.addTask(this.newTaskTitle.value);
     this.newTaskTitle.value = '';
   }
 }

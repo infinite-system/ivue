@@ -7,8 +7,10 @@ import {
   type ExtractPropTypes,
   type Ref,
 } from 'vue';
+import { CACHED } from './cached';
 import { clone } from './clone';
 
+export { cached } from './cached';
 export { clone } from './clone';
 
 /**
@@ -88,12 +90,12 @@ function convertToLazyBoundMethod(
     enumerable: false,
     get(this: any) {
       // Bound already, and asked of the instance itself: one lookup
+      let raw = this;
       if (this.__v_raw === undefined && this[RAW] === this) {
         const bound = this[superKey];
         if (typeof bound === 'function') return bound;
-      }
+      } else raw = resolveRaw(this);
 
-      const raw = resolveRaw(this);
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
     },
     set(this: any, newFn: any) {
@@ -110,77 +112,74 @@ function convertToLazyBoundMethod(
  * computed() (a ComputedRef IS a Ref) — is cached under the instance symbol
  * (stable reactive identity); a getter that returns a plain value
  * de-optimizes back to a native getter on the prototype, removing all
- * overhead for future instances.
+ * overhead for future instances. One marked `@cached` keeps whatever it
+ * returns, a Ref or not, read the way a Ref cell is.
  */
 function convertToLazyRef(
   proto: any,
   key: string,
   superKey: symbol,
-  originalGetter: (this: any) => any,
+  getter: (this: any) => any,
   originalSetter: ((this: any, v: any) => any) | undefined,
 ) {
-  // Optimization: Properties starting with $ are assumed singletons.
-  const cacheWhole = key[0] === '$';
-
-  const newGetter = function (this: any) {
-    // The way nearly every read goes: `this` is the instance itself, and the
-    // cell is there. A Vue proxy is told apart first, since a lookup through it
-    // is tracked, and hands a Ref out unwrapped.
-    // An object made of a proxy (Object.create) says nothing of it; that it is
-    // not the instance the cells were stored on, it can't hide.
-    if (this.__v_raw === undefined && this[RAW] === this) {
-      const cell = this[superKey];
-      if (cell !== undefined && cell !== null && cell.__v_isRef === true)
-        return cell;
-    }
-
-    const raw = resolveRaw(this);
-
-    // 1. Check cache
-    if (superKey in raw) return raw[superKey];
-
-    // 2. Execute original
-    const result = originalGetter.call(raw);
-
-    // 3. Handle result
-    if (cacheWhole) {
-      // Cache result forever (Singleton pattern)
-      raw[superKey] = result;
-      return result;
-    }
-
-    if (isRef(result)) {
-      // Cache Ref instance (Reactivity pattern)
-      raw[superKey] = result;
-    } else {
-      // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
-      // prototype, removing the wrapper overhead for all future instances.
-      defineProperty(proto, key, {
-        configurable: true,
-        enumerable: false,
-        get(this: any) {
-          return originalGetter.call(resolveRaw(this));
-        },
-        set: originalSetter
-          ? function (this: any, v: any) {
-              return originalSetter.call(resolveRaw(this), v);
-            }
-          : undefined,
-      });
-    }
-
-    return result;
-  };
+  const cachedGetter = (getter as any)[CACHED];
+  let isCached = cachedGetter !== undefined;
+  const originalGetter = cachedGetter ?? getter;
+  const set =
+    originalSetter &&
+    function (this: any, v: any) {
+      return originalSetter.call(resolveRaw(this), v);
+    };
 
   defineProperty(proto, key, {
     configurable: true,
     enumerable: false,
-    get: newGetter,
-    set: originalSetter
-      ? function (this: any, v: any) {
-          return originalSetter.call(resolveRaw(this), v);
-        }
-      : undefined,
+    get(this: any) {
+      // The way nearly every read goes: `this` is the instance itself, and the
+      // cell is there. A Vue proxy is told apart first, since a lookup through it
+      // is tracked, and hands a Ref out unwrapped.
+      // An object made of a proxy (Object.create) says nothing of it; that it is
+      // not the instance the cells were stored on, it can't hide.
+      let raw = this;
+      if (this.__v_raw === undefined && this[RAW] === this) {
+        const cell = this[superKey];
+        if (
+          cell !== undefined &&
+          cell !== null &&
+          (cell.__v_isRef === true || isCached)
+        )
+          return cell;
+      } else raw = resolveRaw(this);
+
+      // 1. Check cache
+      if (superKey in raw) return raw[superKey];
+
+      // 2. Execute original
+      let result = originalGetter.call(raw);
+      if (result?.[CACHED] === CACHED) {
+        isCached = true;
+        result = result.value;
+      }
+
+      // 3. Handle result
+      if (isCached || isRef(result)) {
+        raw[superKey] = result;
+      } else {
+        // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
+        // prototype, removing the wrapper overhead for all future instances.
+        defineProperty(proto, key, {
+          configurable: true,
+          enumerable: false,
+          get(this: any) {
+            return originalGetter.call(resolveRaw(this));
+          },
+          set,
+        });
+      }
+
+      return result;
+    },
+    set,
   });
 }
 
@@ -209,6 +208,7 @@ export function Reactive<C extends new (...args: any) => any>(
     if (hasOwn(prototype, PROCESSED)) continue;
 
     const names = getOwnPropertyNames(prototype);
+
     const cacheKeys: symbol[] = [];
 
     for (const key of names) {
@@ -229,11 +229,8 @@ export function Reactive<C extends new (...args: any) => any>(
       }
     }
 
-    // Mark this prototype level as processed; the marker carries the
-    // level's engine cache keys (see PROCESSED above).
-    defineProperty(prototype, PROCESSED, {
-      value: cacheKeys,
-    });
+    // The marker carries the level's engine cache keys (see PROCESSED above).
+    defineProperty(prototype, PROCESSED, { value: cacheKeys });
   }
 
   // Inject the $watch/$watchEffect/$stopEffects helpers. The guard is an
@@ -244,36 +241,25 @@ export function Reactive<C extends new (...args: any) => any>(
   // that calls $stopEffects() itself — ivue never auto-calls user code).
   if (!hasOwn(targetClass.prototype, '$stopEffects')) {
     /**
-     * Register a watcher in this instance's lazily-created effect scope.
-     * The scope is allocated only on first use, so pure-data classes that
-     * never watch pay nothing. Has the same signature as Vue's `watch`.
+     * `$watch` and `$watchEffect`: Vue's own, with their signatures, in this
+     * instance's effect scope. The scope is made at the first use, so a class
+     * that never watches pays nothing.
      */
-    defineProperty(targetClass.prototype, '$watch', {
-      enumerable: false,
-      configurable: true,
-      writable: true,
-      value: function (this: any, ...args: any[]) {
-        const raw = resolveRaw(this);
-        const scope =
-          raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
-        return scope.run(() => (watch as any)(...args));
-      },
-    });
-
-    /**
-     * Register a watchEffect in the same lazy per-instance scope.
-     */
-    defineProperty(targetClass.prototype, '$watchEffect', {
-      enumerable: false,
-      configurable: true,
-      writable: true,
-      value: function (this: any, ...args: any[]) {
-        const raw = resolveRaw(this);
-        const scope =
-          raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
-        return scope.run(() => (watchEffect as any)(...args));
-      },
-    });
+    for (const [name, register] of [
+      ['$watch', watch],
+      ['$watchEffect', watchEffect],
+    ] as Array<[string, (...args: any[]) => unknown]>)
+      defineProperty(targetClass.prototype, name, {
+        enumerable: false,
+        configurable: true,
+        writable: true,
+        value: function (this: any, ...args: any[]) {
+          const raw = resolveRaw(this);
+          const scope =
+            raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
+          return scope.run(() => register(...args));
+        },
+      });
 
     /**
      * Tear down the instance: stop its effect scope (any watchers created via
@@ -306,12 +292,8 @@ export function Reactive<C extends new (...args: any) => any>(
             // remove only those known keys.
             let prototype = getPrototypeOf(raw);
             while (prototype && prototype !== objectPrototype) {
-              const cacheKeys = prototype[PROCESSED] as
-                | readonly symbol[]
-                | undefined;
-              if (cacheKeys) {
-                for (const cacheKey of cacheKeys) delete raw[cacheKey];
-              }
+              for (const cacheKey of prototype[PROCESSED] ?? [])
+                delete raw[cacheKey];
               prototype = getPrototypeOf(prototype);
             }
           }

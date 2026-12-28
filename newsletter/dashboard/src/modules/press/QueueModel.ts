@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Notify } from 'quasar';
 import { onMounted, ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
@@ -14,7 +14,7 @@ class $QueueModel {
     onMounted(() => this.load());
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -55,7 +55,7 @@ class $QueueModel {
     try {
       this.queue.value = await Api.Class.pressQueue();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -92,7 +92,7 @@ class $QueueModel {
   }
 
   openPiece(expression: Api.PressExpression) {
-    this.$app.openPiece(expression.pieceId);
+    this.app.openPiece(expression.pieceId);
   }
 
   async cancel(job: Api.PressQueueJob) {
@@ -102,7 +102,7 @@ class $QueueModel {
       Notify.create({ message: 'Job cancelled' });
       await this.load();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -132,7 +132,7 @@ class $QueueModel {
       Notify.create({ type: 'positive', message: 'Marked sent — the ledger has it' });
       await this.load();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 }

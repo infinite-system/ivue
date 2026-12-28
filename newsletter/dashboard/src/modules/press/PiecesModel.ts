@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Notify } from 'quasar';
 import { onMounted, ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
@@ -14,7 +14,7 @@ class $PiecesModel {
     onMounted(() => this.load());
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -136,7 +136,7 @@ class $PiecesModel {
       });
       if (this.focusedIndex.value >= this.rows.value.length) this.focusedIndex.value = this.rows.value.length - 1;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -147,7 +147,7 @@ class $PiecesModel {
   }
 
   open(piece: Api.PressPieceSummary) {
-    this.$app.openPiece(piece.id);
+    this.app.openPiece(piece.id);
   }
 
   isFocused(index: number): boolean {
@@ -179,7 +179,7 @@ class $PiecesModel {
       Notify.create({ type: 'positive', message: `${PressKinds.Class.label(draft.kind)} approved` });
       await this.load();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -189,7 +189,7 @@ class $PiecesModel {
       try {
         this.blogPosts.value = await Api.Class.pressBlogPosts();
       } catch (error) {
-        this.$app.reportFailure(error);
+        this.app.reportFailure(error);
       }
     }
   }
@@ -210,9 +210,9 @@ class $PiecesModel {
       this.newPieceOpen.value = false;
       this.newTitle.value = '';
       this.newFromSlug.value = '';
-      this.$app.openPiece(piece.id);
+      this.app.openPiece(piece.id);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.creating.value = false;
     }

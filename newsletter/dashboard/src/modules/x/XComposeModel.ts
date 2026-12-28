@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { Format } from '../platform/Format';
@@ -20,7 +20,7 @@ class $XComposeModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -277,7 +277,7 @@ class $XComposeModel {
       this.tweetLog.value = log;
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -466,7 +466,7 @@ class $XComposeModel {
         },
       );
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.threadLoading.value = false;
     }
@@ -524,7 +524,7 @@ class $XComposeModel {
           slug: this.slug.value,
         });
         this.postedUrl.value = result.url;
-        this.$app.notify(`Thread of ${result.tweetIds.length} posted.`, 'success');
+        this.app.notify(`Thread of ${result.tweetIds.length} posted.`, 'success');
       } else {
         const result = await Api.Class.tweet({
           text: this.draft.value.trim(),
@@ -532,11 +532,11 @@ class $XComposeModel {
           imageUrls: this.selectedImages.value,
         });
         this.postedUrl.value = result.url;
-        this.$app.notify('Posted to X.', 'success');
+        this.app.notify('Posted to X.', 'success');
       }
       this.tweetLog.value = await Api.Class.tweets();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.posting.value = false;
     }
@@ -583,24 +583,24 @@ class $XComposeModel {
               dueAt: this.scheduleDueAt!,
             },
       );
-      this.$app.notify(
+      this.app.notify(
         this.isThreadMode ? 'Thread scheduled.' : 'Post scheduled.',
         'success',
       );
       this.scheduleAt.value = '';
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
   async cancelJob(id: number) {
     try {
       await Api.Class.scheduleCancel(id);
-      this.$app.notify('Cancelled.', 'info');
+      this.app.notify('Cancelled.', 'info');
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 

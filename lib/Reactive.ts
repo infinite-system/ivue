@@ -123,7 +123,7 @@ function convertToLazyRef(
   originalSetter: ((this: any, v: any) => any) | undefined,
 ) {
   const cachedGetter = (getter as any)[CACHED];
-  const isCached = cachedGetter !== undefined;
+  let isCached = cachedGetter !== undefined;
   const originalGetter = cachedGetter ?? getter;
   const set =
     originalSetter &&
@@ -155,7 +155,11 @@ function convertToLazyRef(
       if (superKey in raw) return raw[superKey];
 
       // 2. Execute original
-      const result = originalGetter.call(raw);
+      let result = originalGetter.call(raw);
+      if (result?.[CACHED] === CACHED) {
+        isCached = true;
+        result = result.value;
+      }
 
       // 3. Handle result
       if (isCached || isRef(result)) {

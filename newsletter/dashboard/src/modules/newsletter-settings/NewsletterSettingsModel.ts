@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -13,7 +13,7 @@ class $NewsletterSettingsModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -132,7 +132,7 @@ class $NewsletterSettingsModel {
       ]);
       this.applySettings(settings, lists);
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -178,9 +178,9 @@ class $NewsletterSettingsModel {
         listSchedules,
       });
       this.applySettings(saved);
-      this.$app.notify('Drip schedule saved.', 'success');
+      this.app.notify('Drip schedule saved.', 'success');
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.saving.value = false;
     }

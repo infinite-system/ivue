@@ -866,7 +866,7 @@ test('a list that refused selection selects nothing on a press and attaches no t
   expect(instance.range).toBeNull();
   const frame = document.createElement('div');
   instance.attach(frame);
-  const touch = (instance as unknown as { $touch: { element: { value: unknown } } }).$touch;
+  const touch = (instance as unknown as { touch: { element: { value: unknown } } }).touch;
   expect(touch.element.value).toBeNull();
   instance.dispose();
 });

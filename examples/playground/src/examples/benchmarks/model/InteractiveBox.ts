@@ -1,6 +1,6 @@
 import { useMouse } from '@vueuse/core';
 import { computed, ref, shallowRef } from 'vue';
-import { Reactive } from '../../../ivue';
+import { cached, Reactive } from '../../../ivue';
 import { Container } from './Container';
 
 class $InteractiveBox extends Container.$Class {
@@ -13,16 +13,16 @@ class $InteractiveBox extends Container.$Class {
 
   // --- Composition API Integrations ---
   // Using private getter to encapsulate the hook
-  protected get $mouse() {
+  @cached protected get mouse() {
     return useMouse();
   }
 
   get mouseX() {
-    return this.$mouse.x;
+    return this.mouse.x;
   }
 
   get mouseY() {
-    return this.$mouse.y;
+    return this.mouse.y;
   }
 
   // --- Reactive Properties ---

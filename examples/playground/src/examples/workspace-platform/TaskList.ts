@@ -1,15 +1,15 @@
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import type { Task } from './Task';
 import type { TaskStatus } from './types';
 import { Workspace } from './Workspace';
 
 class $TaskList {
-  protected get $workspace() {
+  @cached protected get workspace() {
     return Workspace.Class.use();
   }
 
   tasksByStatus(status: TaskStatus) {
-    return this.$workspace.tasksByStatus(status);
+    return this.workspace.tasksByStatus(status);
   }
 
   hasTasks(status: TaskStatus) {
@@ -21,7 +21,7 @@ class $TaskList {
   }
 
   openTask(task: Task.Model) {
-    this.$workspace.openTask(task.id);
+    this.workspace.openTask(task.id);
   }
 
   changeStatus(task: Task.Model, event: Event) {
