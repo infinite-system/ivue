@@ -87,6 +87,12 @@ function convertToLazyBoundMethod(
     configurable: true,
     enumerable: false,
     get(this: any) {
+      // Bound already, and asked of the instance itself: one lookup
+      if (this.__v_raw === undefined) {
+        const bound = this[superKey];
+        if (typeof bound === 'function') return bound;
+      }
+
       const raw = resolveRaw(this);
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
     },
@@ -117,6 +123,17 @@ function convertToLazyRef(
   const cacheWhole = key[0] === '$';
 
   const newGetter = function (this: any) {
+    // The way nearly every read goes: `this` is the instance itself, and the
+    // cell is there. A Vue proxy is told apart first, since a lookup through it
+    // is tracked, and hands a Ref out unwrapped.
+    // An object made of a proxy (Object.create) says nothing of it; that it is
+    // not the instance the cells were stored on, it can't hide.
+    if (this.__v_raw === undefined && this[RAW] === this) {
+      const cell = this[superKey];
+      if (cell !== undefined && cell !== null && cell.__v_isRef === true)
+        return cell;
+    }
+
     const raw = resolveRaw(this);
 
     // 1. Check cache
