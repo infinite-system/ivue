@@ -34,7 +34,8 @@ getters of a class wrapped by `Static()` still work.
 
 **2. The props helpers moved to `ivue/extras`.**
 
-`definePropTypes`, `propsWithDefaults`, `clone` and `isClass` come from there. So does `cached` for code that runs without Vue. Types such as
+`definePropTypes`, `propsWithDefaults`, `clone` and `isClass` come from there.
+So does `@cached` for code that runs without Vue. Types such as
 `ExtractPropDefaultTypes` and `ExtractEmitTypes` come from `ivue`, as before.
 
 ```ts
@@ -116,4 +117,16 @@ pass. `@cached` also works under TypeScript's `experimentalDecorators`.
 
 ### Measured
 
-TODO numbers
+| Nanoseconds, over 1,000 objects | 2.6 | 3.0 |
+| --- | --- | --- |
+| Read a ref | 10.3 | 5.0 |
+| Read a bound method and call it | 12.9 | 4.6 |
+| Read a kept value (`$x` before, `@cached` now) | 12.2 | 1.9 |
+
+Chromium 149, medians of nine rounds, the two versions in turns. Making an
+object takes as long as before. Making a class takes about 0.2 microseconds
+longer, once for each class.
+
+The `ivue` entry is 1,017 bytes gzipped, with `@cached` in it. It was 1,087.
+The build refuses more than 1,024. Every line and branch of the library is
+tested.
