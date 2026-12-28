@@ -1853,7 +1853,9 @@ class $CheckStandard {
         let highest = -1;
         let previous: ts.ClassElement | null = null;
         for (const member of classFile.rawClass.members) {
-          const currentRank = rank(member);
+          // `self` reads the statics: it stands under them or among the getters
+          const isSelf = this.memberName(member) === 'self';
+          const currentRank = isSelf ? Math.max(highest, 0) : rank(member);
           if (currentRank < highest)
             findings.push(
               this.finding(
@@ -3246,6 +3248,14 @@ export namespace Scroller {
           }
         ],
         green: [
+          {
+            files: {
+              'src/Box.ts': fixture.validClass.replace(
+                'class $Box {\n  constructor',
+                'class $Box {\n  static readonly LIMIT: number = 9;\n\n  protected get self() {\n    return this.constructor as typeof $Box;\n  }\n\n  constructor'
+              )
+            }
+          },
           {
             files: {
               'src/Box.ts': fixture.validClass.replace(
