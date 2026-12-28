@@ -117,6 +117,12 @@ function convertToLazyRef(
   const cacheWhole = key[0] === '$';
 
   const newGetter = function (this: any) {
+    // The way nearly every read goes: the cell is there, and `this` is no
+    // reactive() proxy, which would hand out a Ref unwrapped. One lookup.
+    const cell = this[superKey];
+    if (cell !== undefined && cell !== null && cell.__v_isRef === true)
+      return cell;
+
     const raw = resolveRaw(this);
 
     // 1. Check cache
