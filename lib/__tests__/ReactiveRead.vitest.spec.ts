@@ -1,4 +1,6 @@
 import {
+  customRef,
+  effect,
   isReadonly,
   isRef,
   reactive,
@@ -129,5 +131,48 @@ describe('a ref that is there already', () => {
     wrapped.count; // read again, now by the short way
     box.count.value = 3;
     expect(told).toEqual([1, 2, 3]);
+  });
+});
+
+describe('a read through reactive() of what is there already', () => {
+  class $Source {
+    asked = 0;
+    get value() {
+      return customRef((track) => ({
+        get: () => {
+          track();
+          return (this.asked += 1);
+        },
+        set: () => undefined,
+      }));
+    }
+    act() {
+      return 1;
+    }
+  }
+  const Source = Reactive($Source);
+
+  it('asks a customRef once', () => {
+    const source = new Source();
+    const wrapped = reactive(source) as unknown as { value: number };
+    void wrapped.value;
+    const before = source.asked;
+    void wrapped.value;
+    expect(source.asked).toBe(before + 1);
+  });
+
+  it('has an effect follow the ref and the names it read, and no key of the engine', () => {
+    const counter = new Counter();
+    const wrapped = reactive(counter) as unknown as {
+      count: number;
+      add: unknown;
+    };
+    void [wrapped.count, wrapped.add];
+    const followed: unknown[] = [];
+    effect(() => void [wrapped.count, wrapped.add], {
+      onTrack: ({ key }) => followed.push(key),
+    });
+    expect(followed.filter((key) => typeof key === 'symbol')).toEqual([]);
+    expect(followed).toHaveLength(3);
   });
 });

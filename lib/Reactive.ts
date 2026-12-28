@@ -87,10 +87,11 @@ function convertToLazyBoundMethod(
     configurable: true,
     enumerable: false,
     get(this: any) {
-      // Bound already: a Vue proxy hands a function out as it is, so one
-      // lookup answers whoever asks.
-      const bound = this[superKey];
-      if (typeof bound === 'function') return bound;
+      // Bound already, and asked of the instance itself: one lookup
+      if (this.__v_raw === undefined) {
+        const bound = this[superKey];
+        if (typeof bound === 'function') return bound;
+      }
 
       const raw = resolveRaw(this);
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
@@ -122,17 +123,14 @@ function convertToLazyRef(
   const cacheWhole = key[0] === '$';
 
   const newGetter = function (this: any) {
-    // The way nearly every read goes: the cell is there, and `this` is the
-    // instance itself. Through a Vue proxy the lookup hands a Ref out
-    // unwrapped, so one whose value is a Ref would lose a layer more.
-    const cell = this[superKey];
-    if (
-      cell !== undefined &&
-      cell !== null &&
-      cell.__v_isRef === true &&
-      this.__v_raw === undefined
-    )
-      return cell;
+    // The way nearly every read goes: `this` is the instance itself, and the
+    // cell is there. A Vue proxy is told apart first, since a lookup through it
+    // is tracked, and hands a Ref out unwrapped.
+    if (this.__v_raw === undefined) {
+      const cell = this[superKey];
+      if (cell !== undefined && cell !== null && cell.__v_isRef === true)
+        return cell;
+    }
 
     const raw = resolveRaw(this);
 
