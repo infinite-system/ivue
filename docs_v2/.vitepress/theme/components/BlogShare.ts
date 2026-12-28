@@ -2,7 +2,6 @@ import { onMounted, ref, type ExtractPropTypes, type PropType } from 'vue';
 import { useData, useRoute } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
 import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
-import { Static } from '../../../../lib/Static';
 
 // The share row under a blog post: one intent link per network, the OS
 // share sheet where it exists, and a copy-link button with a fallback for
@@ -177,7 +176,7 @@ class $BlogShare {
 }
 
 export namespace BlogShare {
-  export const $Class = Static($BlogShare); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogShare; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   // the type of every unwrapping surface (defineExpose, reactive())
   export type Instance = typeof Class.Instance;

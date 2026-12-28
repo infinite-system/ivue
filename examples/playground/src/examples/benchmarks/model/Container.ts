@@ -1,6 +1,5 @@
 import { computed, ref, watch } from 'vue';
-import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
+import { cached, Reactive } from '../../../ivue';
 import { BaseElement } from './BaseElement';
 
 class $Container extends BaseElement.$Class {
@@ -11,7 +10,7 @@ class $Container extends BaseElement.$Class {
     scaleFactor: 1.0
   });
 
-  static get $theme() {
+  @cached static get theme() {
     return this.sharedTheme; // the field IS the pin
   }
 
@@ -79,7 +78,7 @@ class $Container extends BaseElement.$Class {
 }
 
 export namespace Container {
-  export const $Class = Static($Container); // anchor — it declares statics
+  export const $Class = $Container; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

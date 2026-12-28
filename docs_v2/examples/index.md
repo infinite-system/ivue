@@ -93,6 +93,6 @@ templates and Vite will update the running playground.
 - **[Invar — Terminal IDE](/examples/invar)** — the largest ivue
   codebase in production: a terminal IDE built by AI agents, 108,000
   lines on the ivue standard — every model a `Reactive()` class, the
-  entire capability layer on `Static()`.
+  entire capability layer on classes of statics.
 
 </div>

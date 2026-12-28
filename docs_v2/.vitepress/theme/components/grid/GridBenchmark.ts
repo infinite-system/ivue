@@ -10,7 +10,6 @@
 import type { Ref } from 'vue';
 import { ref } from 'vue';
 import { cached, Reactive } from '../../../../../lib/Reactive';
-import { Static } from '../../../../../lib/Static';
 import { IvueCell } from '../../../../../examples/playground/src/examples/benchmarks/IvueCell';
 import { createComposableCell } from '../../../../../examples/playground/src/examples/benchmarks/composableCell';
 import { createPojoCell } from '../../../../../examples/playground/src/examples/benchmarks/pojoCell';
@@ -252,7 +251,7 @@ class $GridBenchmark {
 }
 
 export namespace GridBenchmark {
-  export const $Class = Static($GridBenchmark); // anchor — it declares statics
+  export const $Class = $GridBenchmark; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

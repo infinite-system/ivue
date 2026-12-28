@@ -6,7 +6,6 @@ import {
   type ExtractEmitTypes,
   type ExtractPropDefaultTypes,
 } from '../../props';
-import { Static } from '../../Static';
 import { Code } from './Code';
 
 // A subclass that WIDENS the contract: a declared `theme` prop the parent
@@ -56,7 +55,7 @@ class $ThemedCode extends Code.$Class {
 }
 
 export namespace ThemedCode {
-  export const $Class = Static($ThemedCode);
+  export const $Class = $ThemedCode;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

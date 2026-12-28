@@ -10,7 +10,7 @@ features:
   - title: Zero-cost creation
     details: Instances are plain objects. A million of them take 22 ms — 6 to 132× faster than the alternatives. &nbsp;<a class="feature-inline-link" href="/guide/performance">Performance by Design&nbsp;→</a>
   - title: One kilobyte
-    details: 1.1kb gzipped. Zero dependencies. 100% test coverage. Stripped to the load-bearing core — an API you can hold in your head.
+    details: 1kb gzipped. Zero dependencies. 100% test coverage. Stripped to the load-bearing core — an API you can hold in your head.
   - title: Store or ViewModel
     details: The same class serves as a global store, a component ViewModel, or a domain model. One mental model everywhere.
   - title: Composition API, fully compatible
@@ -24,7 +24,7 @@ features:
 <section class="ix-statband">
 
 <div class="ix-stats">
-  <div class="ix-stat"><div class="n">1.1kb</div><div class="l">the whole engine, gzipped</div></div>
+  <div class="ix-stat"><div class="n">1kb</div><div class="l">the whole engine, gzipped</div></div>
   <div class="ix-stat"><div class="n">0</div><div class="l">dependencies</div></div>
   <div class="ix-stat"><div class="n">100%</div><div class="l">test coverage, every metric</div></div>
   <div class="ix-stat"><div class="n">22 ms</div><div class="l">to create 1 million instances</div></div>

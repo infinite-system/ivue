@@ -2,7 +2,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults } from '../../props';
-import { Static } from '../../Static';
 
 class $BenchmarkWinner {
   /* Contract — STATIC */
@@ -30,7 +29,7 @@ class $BenchmarkWinner {
 }
 
 export namespace BenchmarkWinner {
-  export const $Class = Static($BenchmarkWinner); // anchor — it declares statics
+  export const $Class = $BenchmarkWinner; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

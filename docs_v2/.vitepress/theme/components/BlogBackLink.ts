@@ -10,14 +10,13 @@
 // back to a plain /blog/ link.
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter, withBase } from 'vitepress';
-import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import { data as blogPosts } from '../../../blog/blog-lite.data.mjs';
 import { data as pageRecords } from '../../../blog/pages-lite.data.mjs';
 
 class $BlogBackLink {
   /** Blog posts by slug, built once per receiver. */
-  static get $blogBySlug(): Map<string, BlogBackLink.Post> {
+  @cached static get blogBySlug(): Map<string, BlogBackLink.Post> {
     return new Map((blogPosts as BlogBackLink.Post[]).map((post) => [post.slug, post]));
   }
 
@@ -105,7 +104,7 @@ class $BlogBackLink {
   titleFor(path: string): string | null {
     const clean = path.replace(/\.html$/, '');
     const blogPost = clean.match(/^\/blog\/([^/]+)$/);
-    if (blogPost) return this.self.$blogBySlug.get(blogPost[1])?.title ?? null;
+    if (blogPost) return this.self.blogBySlug.get(blogPost[1])?.title ?? null;
     const record = (pageRecords as Record<string, BlogBackLink.PageRecord | undefined>)[
       clean.endsWith('/') ? clean.slice(0, -1) || clean : clean
     ];
@@ -154,7 +153,7 @@ class $BlogBackLink {
 }
 
 export namespace BlogBackLink {
-  export const $Class = Static($BlogBackLink); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogBackLink; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

@@ -1,4 +1,4 @@
-import { Static } from '../../../Static';
+import { cached } from '../../../cached';
 import { Kit } from '../../../kit/Kit';
 import { ConfiguredChat } from '../ConfiguredChat';
 import { TreeCatalog } from './TreeCatalog';
@@ -15,7 +15,7 @@ import HeaderMinimalView from '../message/ChatMessage.Header.Minimal.vue';
 // layer the tree is made of.
 class $ChatVariants {
   /** the trees, derived once per class */
-  static get $trees(): ChatVariants.Tree[] {
+  @cached static get trees(): ChatVariants.Tree[] {
     const namespaces: Record<string, Kit.Namespace> = {
       shipped: ConfiguredChat,
       bubbles: Kit.Class.derive(
@@ -65,12 +65,12 @@ class $ChatVariants {
 
   /** a tree by id, the shipped one for an id nobody knows */
   static tree(id: string): ChatVariants.Tree {
-    return this.$trees.find((tree) => tree.id === id) ?? this.$trees[0];
+    return this.trees.find((tree) => tree.id === id) ?? this.trees[0];
   }
 }
 
 export namespace ChatVariants {
-  export const $Class = Static($ChatVariants);
+  export const $Class = $ChatVariants;
   export let Class = $Class;
 
   export interface Tree extends TreeCatalog.Entry {

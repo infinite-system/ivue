@@ -21,7 +21,6 @@ import {
 } from '../../props';
 import { Lenis } from '../../lenis/Lenis';
 import { nestedProps, type NestedPartial, type NestedProps } from '../../nestedProps';
-import { Static } from '../../Static';
 import type { Kit } from '../../kit/Kit';
 import { VirtualScrollerAutoplay } from './VirtualScrollerAutoplay';
 import { VirtualScrollerGeometry } from './VirtualScrollerGeometry';
@@ -2022,7 +2021,7 @@ class $VirtualScroller<T extends VirtualScroller.BaseItem> {
 export namespace VirtualScroller {
   /* Identity */
 
-  export const $Class = Static($VirtualScroller); // anchor — statics live here
+  export const $Class = $VirtualScroller; // anchor — statics live here
   export let Class = Reactive($VirtualScroller) as unknown as typeof $VirtualScroller;
   export type Instance<T extends BaseItem> = ReactiveInstance<$VirtualScroller<T>>;
 

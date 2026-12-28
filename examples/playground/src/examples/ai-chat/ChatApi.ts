@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 import type { SessionLog } from './SessionLog';
 
 // The chat's server, mocked in the browser. The thread is the shipped
@@ -261,7 +260,7 @@ class $ChatApi {
 }
 
 export namespace ChatApi {
-  export const $Class = Static($ChatApi);
+  export const $Class = $ChatApi;
   export let Class = $Class;
 
   export interface State {

@@ -8,7 +8,6 @@
 // with a focus line), and STEP, progress quantised and held. Nothing here
 // runs, observes, or touches the DOM: a range is inert geometry, which is
 // why any number of them animate at once without blocking.
-import { Static } from '../../Static';
 
 class $Ranges {
   /** The fraction of the aperture over which a range's presence rises and
@@ -124,7 +123,7 @@ class $Ranges {
 }
 
 export namespace Ranges {
-  export const $Class = Static($Ranges); // anchor — it declares statics
+  export const $Class = $Ranges; // anchor — it declares statics
   export let Class = $Class; // plain — no instance reactivity: a range is geometry
   export type Model = InstanceType<typeof Class>;
 

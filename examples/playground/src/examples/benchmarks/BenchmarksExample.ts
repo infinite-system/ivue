@@ -1,7 +1,6 @@
 // BenchmarksExample.ts — the benchmarks route's own state, in ivue.
 import { ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { INSTANCE_COUNT, benchIvue, benchReactive, benchComposable } from './creationBench';
 
 class $BenchmarksExample {
@@ -116,7 +115,7 @@ class $BenchmarksExample {
 }
 
 export namespace BenchmarksExample {
-  export const $Class = Static($BenchmarksExample); // anchor — it declares statics // raw — children `extends` this
+  export const $Class = $BenchmarksExample; // anchor — it declares statics // raw — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { LocalTime } from '../platform/LocalTime';
 import { Posts } from '../content/Posts';
@@ -177,7 +176,7 @@ class $Drip {
 }
 
 export namespace Drip {
-  export const $Class = Static($Drip);
+  export const $Class = $Drip;
   export let Class = $Class;
 
   export interface DripPreview extends Settings.DripSchedule {

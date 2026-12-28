@@ -26,7 +26,7 @@
   `docs_v2/guide/testing.md`). `node .claude/skills/invariants/scripts/check_invariants.mjs --all --refs`
   must not add problems for touched files.
 - After docs changes: `npm run build:docs` must pass. After engine changes:
-  re-verify the ~1.1 KB gzipped production size and 100% test coverage.
+  re-verify the ~1 kB gzipped production size and 100% test coverage.
 - **Newsletter** (`newsletter/` — Worker + D1 + Postmark): the ops manual
   is `newsletter/README.md` (command reference + debug decoder ring at
   the bottom — read before operating). Comments system design + invariants: `newsletter/COMMENTS.md`. Two invariants: email CONTENT is

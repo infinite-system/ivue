@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 import type { ActivityEntry, MemberSeed, ProjectSeed, TaskSeed } from './types';
 
 /** The demo dataset — a static capability class, so a variant workspace
@@ -291,6 +290,6 @@ class $Seeds {
 }
 
 export namespace Seeds {
-  export const $Class = Static($Seeds); // anchor — statics live here
+  export const $Class = $Seeds; // anchor — statics live here
   export let Class = $Class; // selection — a variant workspace swaps this
 }

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Node, mergeAttributes, type AnyExtension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -140,7 +139,7 @@ class $PressEditor {
 }
 
 export namespace PressEditor {
-  export const $Class = Static($PressEditor);
+  export const $Class = $PressEditor;
   export let Class = $Class;
 
   export interface NodeLike {

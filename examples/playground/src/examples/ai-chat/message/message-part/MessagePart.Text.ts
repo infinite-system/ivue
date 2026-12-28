@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
 import { Highlighter } from '../../Highlighter';
 import { Markdown } from '../../Markdown';
 import type { SessionLog } from '../../SessionLog';
@@ -83,7 +82,7 @@ class $MessagePartText {
 }
 
 export namespace MessagePartText {
-  export const $Class = Static($MessagePartText);
+  export const $Class = $MessagePartText;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

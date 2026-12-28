@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { Icons } from './Icons';
 import { ChatApi } from './ChatApi';
 import type { Composer } from './Composer';
@@ -165,7 +164,7 @@ class $ModelPicker {
 }
 
 export namespace ModelPicker {
-  export const $Class = Static($ModelPicker);
+  export const $Class = $ModelPicker;
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>;
   export type Instance = typeof Class.Instance;

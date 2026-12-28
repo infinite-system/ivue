@@ -14,7 +14,7 @@ namespace derived by `resolve` keys its writes from its own kit; the
 root's patches carry the whole path, so the tree is read from the root.
 */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Static } from '../Static';
+import { cached } from '../cached';
 import { Kit } from './Kit';
 import { KitInspect } from './KitInspect';
 import { KitContainer } from './KitContainer';
@@ -41,8 +41,8 @@ describe('a kit is read as its template', () => {
     expect(KitInspect.Class.misordered(Strip)).toEqual([]);
     // a hand-written subclass that declares its sections backwards but keeps the order
     class $Shuffled extends Strip.$Class {
-      static override get $kit() {
-        const kit = super.$kit;
+      @cached static override get kit() {
+        const kit = super.kit;
         const table = kit as unknown as Record<string, unknown>;
         const roles = kit.order.slice().reverse();
         return {
@@ -63,13 +63,13 @@ describe('what the printer says when a name is missing', () => {
   it('an unnamed view prints as component, a chain of anonymous classes prints as class', () => {
     const anonymousView = { render: () => null } as never;
     const $Nameless = class extends KitContainer.$Class {
-      static override get $kit() {
+      @cached static override get kit() {
         // a class expression takes its property's name; indexing a literal keeps it nameless
         const nameless = [class {}][0] as never;
         return { Only: { view: anonymousView, namespace: { $Class: nameless, Class: nameless } } };
       }
     };
-    const Nameless = { $Class: Static($Nameless), Class: Static($Nameless) };
+    const Nameless = { $Class: $Nameless, Class: $Nameless };
     const printed = KitInspect.Class.tree(Nameless);
     expect(printed).toContain('- Only: view component · class class · bind no · base');
   });
@@ -88,7 +88,7 @@ describe('a second write to one field is reported, never merged', () => {
     expect(KitInspect.Class.report(Two)).toEqual(['Header.view: written by one, then two']);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain('Header.view: written by one, then two');
-    expect(Two.$Class.$kit.Header.view).toBe(StripHeaderView); // derive itself stays silent and the last write wins
+    expect(Two.$Class.kit.Header.view).toBe(StripHeaderView); // derive itself stays silent and the last write wins
     const App = Kit.Class.derive(Two, { Header: { view: StripFooterView } }, 'app');
     expect(() => KitInspect.Class.report(App, { strict: true })).toThrow(
       /Header\.view: written by one, then two, then app/

@@ -4,7 +4,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
-import { Static } from '../../Static';
 import { HorizontalVirtualScroller } from '../virtual-scroller/HorizontalVirtualScroller';
 import { TextChunker } from './TextChunker';
 
@@ -232,7 +231,7 @@ class $TextMarquee {
  * TextMarquee.vue is pure wiring against it.
  */
 export namespace TextMarquee {
-  export const $Class = Static($TextMarquee); // anchor — children `extends` this
+  export const $Class = $TextMarquee; // anchor — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

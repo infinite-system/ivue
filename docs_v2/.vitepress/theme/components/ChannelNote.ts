@@ -5,7 +5,6 @@
 import { nextTick, onMounted, watch } from 'vue';
 import { useData } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $ChannelNote {
   static get CHANNEL_NAMES(): Record<string, string> {
@@ -97,7 +96,7 @@ class $ChannelNote {
 }
 
 export namespace ChannelNote {
-  export const $Class = Static($ChannelNote); // anchor — it declares statics; children `extends` this
+  export const $Class = $ChannelNote; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

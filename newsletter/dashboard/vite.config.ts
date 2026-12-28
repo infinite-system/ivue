@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { quasar } from '@quasar/vite-plugin';
 
-// The admin dashboard — an ivue application (Reactive/Static classes from
+// The admin dashboard — an ivue application (classes from
 // this repo's own lib source). Two run modes:
 //   dev:   `npx vite newsletter/dashboard` — the proxy below attaches the
 //          ADMIN_SECRET from newsletter/.env SERVER-SIDE, so the secret

@@ -1,5 +1,4 @@
 import { cached, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Editor } from '@tiptap/vue-3';
 import { Api } from '../platform/Api';
@@ -288,7 +287,7 @@ class $EditorModel {
 }
 
 export namespace EditorModel {
-  export const $Class = Static($EditorModel);
+  export const $Class = $EditorModel;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

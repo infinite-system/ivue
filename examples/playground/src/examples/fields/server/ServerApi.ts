@@ -14,7 +14,6 @@
 //   media upload:    POST /media/upload (multipart) → { data: MediaRow[] }
 //   media bytes:     GET /media/file/<key> → the file (or a redirect to it)
 
-import { Static } from '../../../Static';
 
 class $ServerApi {
   /** The installed transport — the mock by default; an HTTP transport in real apps. */
@@ -91,7 +90,7 @@ class $ServerApi {
 }
 
 export namespace ServerApi {
-  export const $Class = Static($ServerApi); // raw — children extend this
+  export const $Class = $ServerApi; // raw — children extend this
   export let Class = $Class; // selected — callers read this
 
   export interface Pagination {

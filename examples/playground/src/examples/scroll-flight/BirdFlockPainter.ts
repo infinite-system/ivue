@@ -10,7 +10,6 @@
 // moves the canvas as one composed track (lenis/presented-motion.generator.md).
 import { ref, shallowRef } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 class $BirdFlockPainter {
   /** Birds in the flock. */
@@ -266,7 +265,7 @@ class $BirdFlockPainter {
 }
 
 export namespace BirdFlockPainter {
-  export const $Class = Static($BirdFlockPainter); // anchor — it declares statics
+  export const $Class = $BirdFlockPainter; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>;
   export type Instance = typeof Class.Instance;

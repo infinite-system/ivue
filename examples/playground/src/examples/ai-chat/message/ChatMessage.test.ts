@@ -20,7 +20,6 @@ the spec proves the shipped catalog and not a copy of its patches.
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
 import { Kit } from '../../../kit/Kit';
 import { KitInspect } from '../../../kit/KitInspect';
 import { Chat } from '../Chat';
@@ -69,11 +68,11 @@ const reply: SessionLog.Message = {
   durationMs: 1_200
 } as SessionLog.Message;
 
-/** The row's resolved kit inside a variant: the Message entry's namespace, its `$kit`. */
+/** The row's resolved kit inside a variant: the Message entry's namespace, its `kit`. */
 function messageKit(tree: string) {
-  const chat = ChatVariants.Class.tree(tree).namespace.$Class.$kit!;
+  const chat = ChatVariants.Class.tree(tree).namespace.$Class.kit!;
   const entry = chat.Message as Kit.Entry;
-  return entry.namespace!.$Class.$kit as Record<string, Kit.Entry> & { order: readonly string[] };
+  return entry.namespace!.$Class.kit as Record<string, Kit.Entry> & { order: readonly string[] };
 }
 
 describe('the row is a container of roles', () => {
@@ -81,7 +80,7 @@ describe('the row is a container of roles', () => {
   // invariant: Rendering is a kit (examples/playground/src/examples/ai-chat/ai-chat.invariants.md)
   it("presence is each leaf's own getter: stub or parts, the await line while empty, the foot with a receipt — and a layer overrides it", () => {
     const stub = new ChatMessage.Class({ row: row(null), chat: stubChat() });
-    expect(ChatMessage.Class.$kit.order).toEqual([
+    expect(ChatMessage.Class.kit.order).toEqual([
       'Gutter',
       'Header',
       'Stub',
@@ -121,13 +120,13 @@ describe('the row is a container of roles', () => {
         return true;
       }
     }
-    const receipted = new (Reactive(Static($Receipted)) as typeof ChatMessage.Class)({
+    const receipted = new (Reactive($Receipted) as typeof ChatMessage.Class)({
       row: row(null),
       chat: stubChat()
     });
     expect(receipted.hasReceipt).toBe(true);
     expect(stub.hasReceipt).toBe(false);
-    expect(Object.keys(ChatMessage.Class.$kit.Footer)).toEqual(['view']);
+    expect(Object.keys(ChatMessage.Class.kit.Footer)).toEqual(['view']);
   });
 
   // domain-invariant: $ChatMessage — If a seam is built for a role, then a section receives `{ model, kit }` and the parts list receives the message's parts, the chat and the message from the row's one bind
@@ -197,7 +196,7 @@ describe('the row is a container of roles', () => {
       kit: compact.Footer,
       class: 'ac-foot-lead'
     });
-    expect(ChatMessage.Class.$kit.order).toEqual([
+    expect(ChatMessage.Class.kit.order).toEqual([
       'Gutter',
       'Header',
       'Stub',
@@ -219,16 +218,16 @@ describe('the row is a container of roles', () => {
       { Message: { subkit: { MessagePartList: { subkit: { Text: { view: 'pre' } } } } } },
       'themed'
     );
-    const rowEntry = Themed.$Class.$kit.Message as Kit.Entry;
-    const listEntry = (rowEntry.namespace!.$Class.$kit as Record<string, Kit.Entry>)
+    const rowEntry = Themed.$Class.kit.Message as Kit.Entry;
+    const listEntry = (rowEntry.namespace!.$Class.kit as Record<string, Kit.Entry>)
       .MessagePartList;
-    const parts = listEntry.namespace!.$Class.$kit as Record<string, Kit.Entry>;
+    const parts = listEntry.namespace!.$Class.kit as Record<string, Kit.Entry>;
     expect(parts.Text.view).toBe('pre');
-    expect(parts.Text.namespace).toBe(MessagePartList.$Class.$kit.Text.namespace);
-    expect(parts.Text.bind).toBe(MessagePartList.$Class.$kit.Text.bind);
-    expect(parts.Thinking).toBe(MessagePartList.$Class.$kit.Thinking);
-    expect(MessagePartList.$Class.$kit.Text.view).not.toBe('pre');
-    expect(ChatMessage.$Class.$kit.MessagePartList.namespace).toBe(MessagePartList);
+    expect(parts.Text.namespace).toBe(MessagePartList.$Class.kit.Text.namespace);
+    expect(parts.Text.bind).toBe(MessagePartList.$Class.kit.Text.bind);
+    expect(parts.Thinking).toBe(MessagePartList.$Class.kit.Thinking);
+    expect(MessagePartList.$Class.kit.Text.view).not.toBe('pre');
+    expect(ChatMessage.$Class.kit.MessagePartList.namespace).toBe(MessagePartList);
     const DerivedList = listEntry.namespace!.Class as typeof MessagePartList.Class;
     const list = new DerivedList({ parts: [textPart], chat: stubChat(), message: null });
     expect(list.viewOf(textPart)).toBe('pre');

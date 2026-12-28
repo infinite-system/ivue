@@ -6,8 +6,7 @@
 // back. The main content is never touched.
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, withBase } from 'vitepress';
-import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import { data as allPosts } from '../../../blog/blog.data.mjs';
 import { rankPosts } from '../blog-search';
 
@@ -18,7 +17,7 @@ class $BlogSidebarSearch {
   }
 
   /** The searchable archive — public posts only, built once per receiver. */
-  static get $publicPosts(): BlogSidebarSearch.Post[] {
+  @cached static get publicPosts(): BlogSidebarSearch.Post[] {
     return (allPosts as BlogSidebarSearch.Post[]).filter((post) => !post.private);
   }
 
@@ -53,7 +52,7 @@ class $BlogSidebarSearch {
     return this.query.value.trim().length > 0;
   }
   get results() {
-    return this.searching ? rankPosts(this.self.$publicPosts, this.query.value) : [];
+    return this.searching ? rankPosts(this.self.publicPosts, this.query.value) : [];
   }
   get matchCountLabel() {
     const count = this.results.length;
@@ -102,7 +101,7 @@ class $BlogSidebarSearch {
 }
 
 export namespace BlogSidebarSearch {
-  export const $Class = Static($BlogSidebarSearch); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogSidebarSearch; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

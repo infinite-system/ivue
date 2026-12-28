@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 import { SessionLog } from './SessionLog';
 import type { Chat } from './Chat';
 
@@ -44,6 +43,6 @@ class $ChatExport {
 }
 
 export namespace ChatExport {
-  export const $Class = Static($ChatExport);
+  export const $Class = $ChatExport;
   export let Class = $Class;
 }

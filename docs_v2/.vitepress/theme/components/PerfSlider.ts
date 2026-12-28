@@ -7,7 +7,6 @@
 // numbers are for reading, not for racing.
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, type Slots } from 'vue';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $PerfSlider {
   /* Knobs — STATIC */
@@ -147,7 +146,7 @@ class $PerfSlider {
 }
 
 export namespace PerfSlider {
-  export const $Class = Static($PerfSlider); // anchor — it declares statics
+  export const $Class = $PerfSlider; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

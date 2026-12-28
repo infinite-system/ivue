@@ -1,5 +1,4 @@
 import type { Component } from 'vue';
-import { Static, STATIC_RAW } from '../Static';
 import { Kit } from './Kit';
 
 // Reading a chain of layers back. `derive` leaves `derivedFrom`, `patch`
@@ -48,7 +47,7 @@ class $KitInspect {
     seen = new Set<Kit.NamespaceClass>()
   ): string[] {
     const Class = namespace.$Class as Kit.NamespaceClass;
-    const kit = Class.$kit as Record<string, unknown> | undefined;
+    const kit = Class.kit as Record<string, unknown> | undefined;
     if (!kit || seen.has(Class)) return [];
     seen.add(Class);
     const lines: string[] = [];
@@ -135,7 +134,7 @@ class $KitInspect {
     open: Set<Kit.NamespaceClass>
   ): string[] {
     const Class = namespace.$Class as Kit.NamespaceClass;
-    const kit = Class.$kit;
+    const kit = Class.kit;
     if (!kit) return [];
     if (open.has(Class)) return [`${indent}(a kit already printed above)`];
     open = new Set(open).add(Class);
@@ -187,28 +186,21 @@ class $KitInspect {
     return named.__name ?? named.name ?? 'component';
   }
 
-  /** The raw class's name: a bound subclass `Static()` returns names the class it wrapped under
-   *  `STATIC_RAW`, and the anonymous subclass `derive` writes has no name, so the walk unwraps the
-   *  first and steps over the second until a named class stands. A minified build prints whatever
-   *  survived, which is why the chain is data. */
+  /** The raw class's name. The subclass `derive` writes has none of its own, only that of the
+   *  constant it stands in, so the walk steps over it until a named class stands. A minified build
+   *  prints whatever survived, which is why the chain is data. */
   protected static className(namespace: Kit.Namespace | undefined): string {
     if (!namespace) return '-';
     const chain = this.layers(namespace);
     let raw: Kit.NamespaceClass | null = chain[0].$Class as Kit.NamespaceClass;
-    while (raw) {
-      // `Static()` always names the class it wrapped under the key, so an own key holds a class
-      if (Object.hasOwn(raw, STATIC_RAW))
-        raw = (raw as Kit.NamespaceClass & { [STATIC_RAW]: Kit.NamespaceClass })[STATIC_RAW];
-      else if (raw.name === '') raw = Object.getPrototypeOf(raw);
-      else break;
-    }
+    while (raw && ['', '$Class'].includes(raw.name)) raw = Object.getPrototypeOf(raw);
     const base = raw?.name || 'class';
     return chain.length > 1 ? `${base} + ${chain.length - 1} layer(s)` : base;
   }
 }
 
 export namespace KitInspect {
-  export const $Class = Static($KitInspect);
+  export const $Class = $KitInspect;
   export let Class = $Class;
 
   export interface ReportOptions {

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { LocalTime } from '../platform/LocalTime';
 
 // Operator settings — D1-stored overrides with env-var fallback, so a
@@ -272,7 +271,7 @@ class $Settings {
 }
 
 export namespace Settings {
-  export const $Class = Static($Settings);
+  export const $Class = $Settings;
   export let Class = $Class;
 
   export interface DripSchedule {

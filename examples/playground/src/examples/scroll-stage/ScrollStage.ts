@@ -11,7 +11,6 @@
 // frame, never two (lenis/presented-motion.generator.md).
 import { ref, shallowRef, watch } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { Lenis } from '../../lenis/Lenis';
 import type { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import { Ranges } from '../scroll-theater/Ranges';
@@ -932,7 +931,7 @@ class $ScrollStage {
 }
 
 export namespace ScrollStage {
-  export const $Class = Static($ScrollStage); // anchor — it declares statics
+  export const $Class = $ScrollStage; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

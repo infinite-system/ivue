@@ -3,7 +3,6 @@
 // `benchmarks` example, unchanged; nothing executes at build or on load.
 import { ref } from 'vue';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $CreationBench {
   static readonly INSTANCE_COUNT = 100_000;
@@ -77,7 +76,7 @@ class $CreationBench {
 }
 
 export namespace CreationBench {
-  export const $Class = Static($CreationBench); // anchor — it declares statics
+  export const $Class = $CreationBench; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 
 // The posting ledger — when and where each projection went out. One
@@ -99,7 +98,7 @@ class $Posting {
 }
 
 export namespace Posting {
-  export const $Class = Static($Posting);
+  export const $Class = $Posting;
   export let Class = $Class;
 
   export interface Row {

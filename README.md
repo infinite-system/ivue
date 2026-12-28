@@ -14,7 +14,7 @@
   <a href="https://www.npmjs.com/package/ivue"><img src="https://img.shields.io/npm/dm/ivue.svg" alt="npm downloads"></a>
   <a href="https://github.com/infinite-system/ivue/actions/workflows/ci.yml"><img src="https://github.com/infinite-system/ivue/actions/workflows/ci.yml/badge.svg?branch=main" alt="build status"></a>
   <img src="https://img.shields.io/badge/coverage-100%25-34d399" alt="100% test coverage">
-  <img src="https://img.shields.io/badge/gzipped-1.1%20kB-818cf8" alt="1.1 kB gzipped">
+  <img src="https://img.shields.io/badge/gzipped-1%20kB-818cf8" alt="1 kB gzipped">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
@@ -32,7 +32,7 @@
 
 ivue builds Vue 3 reactivity out of plain TypeScript classes. Real
 inheritance, real encapsulation, real polymorphism — on ordinary objects,
-with nothing paid until first access. The whole engine is **1.1 kB gzipped**
+with nothing paid until first access. The whole engine is **1 kB gzipped**
 with zero dependencies.
 
 ```sh
@@ -103,7 +103,7 @@ the manual is a generator, not a catalog. The wider argument:
   fields. Real inheritance, encapsulation and polymorphism, all reactive.
 - **Zero-cost creation** — instances are plain objects. A million of them
   take 22 ms — 6 to 132× faster than the alternatives.
-- **One kilobyte** — 1.1 kB gzipped, zero dependencies, 100% test coverage.
+- **One kilobyte** — 1 kB gzipped, zero dependencies, 100% test coverage.
   Stripped to the load-bearing core — an API you can hold in your head.
 - **Store or ViewModel** — the same class serves as a global store, a
   component ViewModel, or a domain model. One mental model everywhere.
@@ -248,7 +248,7 @@ write the code: [Discussions](https://github.com/infinite-system/ivue/discussion
 
 ## A note on the size
 
-The complete engine is **1.1 kB gzipped**: lazy prototype transformation,
+The complete engine is **1 kB gzipped**: lazy prototype transformation,
 bound methods, inheritance, lifecycle ownership, and `@cached`.
 Development uses that same engine without a second hot-update execution path.
 

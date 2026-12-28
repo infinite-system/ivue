@@ -32,7 +32,6 @@ import { expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import { ScrollStage } from './ScrollStage';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import type { Lenis } from '../../lenis/Lenis';
 
 /** A Web Animation stand-in: what the stage aligns with and cancels. */
@@ -295,7 +294,7 @@ test("an interlude is pulled in as its span enters the frame, held while it cove
       );
     }
   }
-  const Gallery = Static($Gallery);
+  const Gallery = $Gallery;
   const stage = new (Reactive(Gallery))();
   const { ASSUMED_ROW_PX, INTERLUDE_FADE_FRACTION } = ScrollStage.Class;
   // no scroller: rows are the assumed size, the frame's span is 1 — so presence is the frame's overlap with the row over the in-fraction
@@ -372,7 +371,7 @@ test('a video interlude plays only while present: loaded paused, played as its s
       return super.buildItems().map((row, index) => (index === 9 ? { ...row, interlude: this.INTERLUDES[0] } : row));
     }
   }
-  const stage = new (Reactive(Static($Film)))();
+  const stage = new (Reactive($Film))();
   const { ASSUMED_ROW_PX } = ScrollStage.Class;
   const root = document.createElement('div');
   const calls: string[] = [];

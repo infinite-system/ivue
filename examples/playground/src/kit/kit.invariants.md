@@ -18,9 +18,9 @@ view a `<script setup>` SFC with a class contract. They exist for the spec and f
 
 ### A tree is malleable when every seam carries one entry and every class reads only its own kit
 
-**Invariant:** If every model declares its roles as `static get $kit()`, every seam is `<component :is="model.kit.Role.view" v-bind="model.seam(Role)" />` — a container looping that seam over its kit's `order` — every view constructs the class its entry names, and every model reads its kit from its own class, then any role at any depth can be swapped, derived, tuned, fed, inserted, dropped or moved from outside by a patch that names roles and never positions, and no patch reaches a tree that did not ask for it.
+**Invariant:** If every model declares its roles as `static get kit()`, every seam is `<component :is="model.kit.Role.view" v-bind="model.seam(Role)" />` — a container looping that seam over its kit's `order` — every view constructs the class its entry names, and every model reads its kit from its own class, then any role at any depth can be swapped, derived, tuned, fed, inserted, dropped or moved from outside by a patch that names roles and never positions, and no patch reaches a tree that did not ask for it.
 
-**Scope:** `Kit.ts` and every class that declares `$kit`. Vue 3.5, the reactive-proxy runtime; Vapor is not exercised.
+**Scope:** `Kit.ts` and every class that declares `kit`. Vue 3.5, the reactive-proxy runtime; Vapor is not exercised.
 
 **Components:**
 
@@ -34,7 +34,7 @@ view a `<script setup>` SFC with a class contract. They exist for the spec and f
 - [A bind is a projection the layer above extends](#a-bind-is-a-projection-the-layer-above-extends) — why what a child receives is on the entry and composes through `inherited`.
 - [A second write to one field is reported never merged](#a-second-write-to-one-field-is-reported-never-merged) — why several layers stay readable.
 
-**Mechanism:** `Static()` caches a `$`-prefixed static getter once per receiver through an own-property guard, so `$kit` costs one build per class and a subclass builds its own. Two paths, treated differently. The derive path runs once per kit at load: `resolve` walks a kit, derives the namespace of every entry with a `subkit` and rewraps its view; `derive` extends the base's `$Class` with a `$kit` that is the base's merged with the patch, resolves the patch's `order` relations against the base's list, composes a patch's `bind` over the base's, and leaves the chain (`derivedFrom`, `patch`, `layer`) on the namespace it returns; `view` copies a compiled SFC's fields under a class's `props` and `emits`. Its output is plain frozen objects and arrays a render indexes directly. The render path runs per role per render and is `seam` alone: two property reads, one object for an unbound role, one seam object and one `inherited` closure for a bound one, no array method, no intermediate array. Reading a chain back — the contacts, the printed tree — is `KitInspect.ts`, which imports `Kit.ts` and never the reverse, and which the render path never imports.
+**Mechanism:** `@cached` keeps a static getter once per receiver through an own-property guard, so `kit` costs one build per class and a subclass builds its own. Two paths, treated differently. The derive path runs once per kit at load: `resolve` walks a kit, derives the namespace of every entry with a `subkit` and rewraps its view; `derive` extends the base's `$Class` with a `kit` that is the base's merged with the patch, resolves the patch's `order` relations against the base's list, composes a patch's `bind` over the base's, and leaves the chain (`derivedFrom`, `patch`, `layer`) on the namespace it returns; `view` copies a compiled SFC's fields under a class's `props` and `emits`. Its output is plain frozen objects and arrays a render indexes directly. The render path runs per role per render and is `seam` alone: two property reads, one object for an unbound role, one seam object and one `inherited` closure for a bound one, no array method, no intermediate array. Reading a chain back — the contacts, the printed tree — is `KitInspect.ts`, which imports `Kit.ts` and never the reverse, and which the render path never imports.
 
 **Generates:** The colocated `Kit.test.ts`; the design in `tasks/ai-chat-kit.md` and the "The kit" section of `tasks/malleable-architecture.md`; the conversion of the AI chat example, when it comes.
 
@@ -76,19 +76,19 @@ view a `<script setup>` SFC with a class contract. They exist for the spec and f
 
 ### A class reads only its own kit
 
-**Invariant:** If a model reads `this.self.$kit`, then it gets the kit its own class declares — built once by that class's getter and cached on that class — and never a parent's, whatever order the classes were read in.
+**Invariant:** If a model reads `this.self.kit`, then it gets the kit its own class declares — built once by that class's getter and cached on that class — and never a parent's, whatever order the classes were read in.
 
-**Scope:** Every class with a `static get $kit()`, anchored by `Static()`. The identity promised is per class: a subclass that inherits the getter gets an equal kit of its own, and the entries inside it are fresh literals, not the parent's objects.
+**Scope:** Every class with a `static get kit()`. The identity promised is per class: a subclass that inherits the getter gets an equal kit of its own, and the entries inside it are fresh literals, not the parent's objects.
 
-**Mechanism:** `Static()` wraps a `$`-prefixed static getter so that a read through receiver `R` stores the result as an own property of `R` under a symbol and returns it thereafter; `Object.hasOwn` never walks the constructor chain. `super.$kit` inside a subclass's getter runs the parent's getter body for the subclass receiver, which is why untouched entries are equal and not identical.
+**Mechanism:** `@cached` wraps a static getter so that a read through receiver `R` stores the result as an own property of `R` under a symbol and returns it thereafter; `Object.hasOwn` never walks the constructor chain. `super.kit` inside a subclass's getter runs the parent's getter body for the subclass receiver, which is why untouched entries are equal and not identical.
 
-**Generates:** `get kit() { return this.self.$kit }` on every composing model; the `Kit.Class.cached` helper the design once had, deleted because the engine already does this.
+**Generates:** `get kit() { return this.self.kit }` on every composing model; the `Kit.Class.cached` helper the design once had, deleted because the engine already does this.
 
-**Rejected alternatives:** A `WeakMap` keyed by class inside `Kit` — a second cache for a thing `Static()` caches; a static field written through `this` — read through the static prototype chain, it hands a subclass its parent's object.
+**Rejected alternatives:** A `WeakMap` keyed by class inside `Kit` — a second cache for a thing `@cached` keeps; a static field written through `this` — read through the static prototype chain, it hands a subclass its parent's object.
 
-**Evidence:** `Kit.test.ts`: "a subclass read after its parent gets its own kit, and the parent keeps its own", "a subclass read BEFORE its parent still builds its own kit", "a subclass without its own $kit gets an equal kit of its own".
+**Evidence:** `Kit.test.ts`: "a subclass read after its parent gets its own kit, and the parent keeps its own", "a subclass read BEFORE its parent still builds its own kit", "a subclass without its own kit gets an equal kit of its own".
 
-**Impossible if true:** A subclass's `$kit` being its parent's object. A model constructed from a subclass rendering its parent's sections.
+**Impossible if true:** A subclass's `kit` being its parent's object. A model constructed from a subclass rendering its parent's sections.
 
 **Verification:** `npx vitest run examples/playground/src/kit -t "reads only its own kit"`
 
@@ -254,7 +254,7 @@ view a `<script setup>` SFC with a class contract. They exist for the spec and f
 
 **Scope:** every compositor. `subkit` is the only place one kit mentions another's roles, and it edits them — a patch downward, never a declaration. The test for a child: if a view sits between the compositor and a role, the role belongs to that view, and it needs a class to declare it. An entry declares what is true of its role alone — view, namespace, props, bind; presence is neither's — a leaf's root carries `v-if` on a named getter of the model, so a layer changes it the way it changes any fact of the model, by overriding the getter; the container declares what is true of the list — `keyOf`, what identifies an item, and `roleOf`, which role an item takes, a total function with its own precedence and fallback that a layer overrides with a `super` fallback. Splitting dispatch across entries as per-entry predicates was tried and reverted: it scattered one function into many with implicit precedence.
 
-**Mechanism:** one level per class means a patch names a role and a `subkit` for the next level, a class swap replaces a whole subtree, `derive` on a leaf never touches a root, and `KitInspect.tree` reads the tree back by walking `namespace` to `$kit` to `namespace`. `MessagePartList` is the case that closed it: the row once held `roleOf`, `keyOf`, the kind table and the part bind on behalf of a classless list view; as a compositor it owns them, the row is sections only, and the row feeds it through one bind.
+**Mechanism:** one level per class means a patch names a role and a `subkit` for the next level, a class swap replaces a whole subtree, `derive` on a leaf never touches a root, and `KitInspect.tree` reads the tree back by walking `namespace` to `kit` to `namespace`. `MessagePartList` is the case that closed it: the row once held `roleOf`, `keyOf`, the kind table and the part bind on behalf of a classless list view; as a compositor it owns them, the row is sections only, and the row feeds it through one bind.
 
 **Generates:** `KitContainer.ts`; the folder rule (`Compositor.Role.vue` for a classless leaf, `Family.Role.ts` for a classed role, a subfolder where a role is itself a compositor); `KitInspect.misordered`, since a kit read as a template is declared in the sequence its `order` renders.
 

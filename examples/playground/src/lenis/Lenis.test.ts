@@ -46,7 +46,8 @@ import { Lenis } from './Lenis';
 import { Animate } from './Animate';
 
 const { FLICK_WINDOW_MS } = Lenis.Class;
-const trailVelocity = Lenis.Class.trailVelocity;
+const trailVelocity: typeof Lenis.Class.trailVelocity = (...given) =>
+  Lenis.Class.trailVelocity(...given);
 const trimTrail = Lenis.Class.trimTrail;
 
 // domain-invariant: $Lenis — If the finger's trail holds two or more samples spanning a readable time, then the flick's velocity is the position change over that span scaled to a frame; otherwise it is the frame's own velocity.
@@ -599,12 +600,12 @@ test('the layer is written on the device-pixel grid, the model and the target un
 // domain-invariant: $Lenis — If a flick's glide plays on the compositor, then its keyframes are the integrator's own remaining curve sampled once per KEYFRAME_MS from the current value, ending exactly on the target for both glide models.
 // impossible-if-true: $Lenis — A compositor glide whose last keyframe is not the model's target, or whose first is not the value the layer already shows.
 test('the compositor keyframes are the remaining curve of either glide model, from the current value to the target', () => {
-  const { glideKeyframes, KEYFRAME_MS, frictionEasing } = Lenis.Class;
+  const { KEYFRAME_MS, frictionEasing } = Lenis.Class;
   // friction: a 1 s constant-deceleration glide from 0 to 100, already 0.25 s in
   const friction = new Animate.Class();
   friction.fromTo(0, 100, { duration: 1, easing: frictionEasing });
   friction.advance(0.25);
-  const frictionFrames = glideKeyframes(friction);
+  const frictionFrames = Lenis.Class.glideKeyframes(friction);
   expect(frictionFrames[0]).toBeCloseTo(friction.value, 6);
   expect(frictionFrames[frictionFrames.length - 1]).toBe(100);
   // the remaining 0.75 s at 120 Hz is 90 steps plus the current value — 91, or 92 when
@@ -617,7 +618,7 @@ test('the compositor keyframes are the remaining curve of either glide model, fr
   // exponential: a lerp toward 100 settles within the band and ends ON the target
   const exponential = new Animate.Class();
   exponential.fromTo(0, 100, { lerp: 0.1 });
-  const exponentialFrames = glideKeyframes(exponential);
+  const exponentialFrames = Lenis.Class.glideKeyframes(exponential);
   expect(exponentialFrames[0]).toBe(0);
   expect(exponentialFrames[exponentialFrames.length - 1]).toBe(100);
   expect(exponentialFrames.length).toBeLessThan(Lenis.Class.MAX_KEYFRAMES);

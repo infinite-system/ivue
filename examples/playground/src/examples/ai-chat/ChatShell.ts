@@ -1,6 +1,5 @@
 import { ref, type ShallowUnwrapRef } from 'vue';
 import { cached, Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import type { Kit } from '../../kit/Kit';
 import { ChatSettings } from './ChatSettings';
 import { ChatVariants } from './variants/ChatVariants';
@@ -54,7 +53,7 @@ class $ChatShell {
 }
 
 export namespace ChatShell {
-  export const $Class = Static($ChatShell);
+  export const $Class = $ChatShell;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   /** What a parent holds through a template ref: the exposed proxy unwraps refs one level. */

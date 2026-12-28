@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // The tweets ledger — same philosophy as sends: every post to X is
 // recorded so the panel can show what went out, when, and for which
@@ -28,7 +27,7 @@ class $Tweets {
 }
 
 export namespace Tweets {
-  export const $Class = Static($Tweets);
+  export const $Class = $Tweets;
   export let Class = $Class;
 
   export interface TweetRow {

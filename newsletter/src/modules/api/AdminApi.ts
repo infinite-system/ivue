@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { Security } from '../platform/Security';
 import { Posts } from '../content/Posts';
@@ -668,7 +667,7 @@ class $AdminApi {
 }
 
 export namespace AdminApi {
-  export const $Class = Static($AdminApi);
+  export const $Class = $AdminApi;
   export let Class = $Class;
 
   export interface UpcomingSend {

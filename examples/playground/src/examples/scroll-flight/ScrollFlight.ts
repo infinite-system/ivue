@@ -9,7 +9,6 @@
 // which do not, are clocks of their own (lenis/presented-motion.generator.md).
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { ScrollStage } from '../scroll-stage/ScrollStage';
 import { BirdFlock } from './BirdFlock';
 
@@ -575,7 +574,7 @@ class $ScrollFlight extends ScrollStage.$Class {
 }
 
 export namespace ScrollFlight {
-  export const $Class = Static($ScrollFlight); // anchor — it declares statics
+  export const $Class = $ScrollFlight; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

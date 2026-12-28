@@ -7,7 +7,6 @@ import {
   type ExtractPropDefaultTypes,
 } from '../../props';
 import { nestedProps } from '../../nestedProps';
-import { Static } from '../../Static';
 import type { Kit } from '../Kit';
 
 // A leaf with a class: one block of code, cut at a cap. The three getter
@@ -81,7 +80,7 @@ class $Code {
 }
 
 export namespace Code {
-  export const $Class = Static($Code);
+  export const $Class = $Code;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

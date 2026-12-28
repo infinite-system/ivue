@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import type { HorizontalVirtualScroller as HorizontalScrollerNs } from '../../../../examples/playground/src/examples/virtual-scroller/HorizontalVirtualScroller';
 import { data as allPosts } from '../../../blog/blog.data.mjs';
 
@@ -13,7 +12,7 @@ class $BlogDripShowcase {
   static readonly ADVANCE_EVERY_MS = 4500;
 
   /** The strip's cards, built once per receiver from the blog index. */
-  static get $items(): BlogDripShowcase.DripItem[] {
+  @cached static get items(): BlogDripShowcase.DripItem[] {
     return allPosts
       .filter((post) => !post.private && post.image)
       .map((post) => ({
@@ -90,7 +89,7 @@ class $BlogDripShowcase {
 
   // DERIVED
   get items() {
-    return this.self.$items;
+    return this.self.items;
   }
   get hasItems() {
     return this.items.length > 0;
@@ -220,7 +219,7 @@ class $BlogDripShowcase {
 }
 
 export namespace BlogDripShowcase {
-  export const $Class = Static($BlogDripShowcase); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogDripShowcase; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   // the type of every unwrapping surface (defineExpose, reactive())
   export type Instance = typeof Class.Instance;

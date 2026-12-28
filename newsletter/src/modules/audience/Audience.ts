@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 
 // The audience layer — subscribers and the global suppression table.
@@ -279,7 +278,7 @@ class $Audience {
 }
 
 export namespace Audience {
-  export const $Class = Static($Audience);
+  export const $Class = $Audience;
   export let Class = $Class;
 
   export interface Subscriber {

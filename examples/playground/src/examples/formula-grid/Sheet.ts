@@ -16,14 +16,14 @@
  *     layer with one override.
  */
 import FormulaParser from 'fast-formula-parser';
-import { Static } from '../../Static';
+import { cached } from '../../cached';
 import { FormulaCell } from './FormulaCell';
 import { FormulaLogic } from './FormulaLogic';
 
 class $Sheet {
   /** The parser's error class, read off the parser module once per class —
    *  a static so a subclass can substitute the error shape it evaluates to. */
-  protected static get $FormulaError() {
+  @cached protected static get FormulaError() {
     return (
       FormulaParser as unknown as {
         FormulaError: new (error: string, details?: unknown) => FormulaLogic.CellValue;
@@ -35,7 +35,7 @@ class $Sheet {
     this.rows = rows;
     this.cols = cols;
 
-    const { initialFormula } = this.Logic;
+    const logic = this.Logic;
     const grid: FormulaCell.Model[][] = new Array(rows);
     for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
       const rowArr: FormulaCell.Model[] = new Array(cols);
@@ -44,7 +44,7 @@ class $Sheet {
           this,
           rowIndex + 1,
           columnIndex + 1,
-          initialFormula(rowIndex, columnIndex)
+          logic.initialFormula(rowIndex, columnIndex)
         );
       }
       grid[rowIndex] = rowArr;
@@ -118,7 +118,7 @@ class $Sheet {
    */
   evaluate(cell: { row: number; col: number }, body: string): FormulaLogic.CellValue {
     if (body.trim().length === 0) return null; // "=" alone → blank
-    const FormulaError = this.self.$FormulaError;
+    const FormulaError = this.self.FormulaError;
     if (this.evaluating.has(cell)) return new FormulaError('#REF!'); // circular ref
     this.evaluating.add(cell);
     try {
@@ -182,7 +182,7 @@ class $Sheet {
 }
 
 export namespace Sheet {
-  export const $Class = Static($Sheet); // anchor — it declares a static; children `extends` this
+  export const $Class = $Sheet; // anchor — it declares a static; children `extends` this
   export let Class = $Class; // selection — plain (non-reactive) class, so no Reactive()
   /** Raw-instance type — what cells and the page hold. */
   export type Model = InstanceType<typeof Class>;

@@ -20,7 +20,7 @@ docs page.
 
 Everything else is a consequence. Written out:
 
-- A class that composes others declares `static get $kit()`: an entry per
+- A class that composes others declares `static get kit()`: an entry per
   role and, when the template loops, an `order`. Nothing below that level —
   the class an entry names declares the next level in its own kit.
 - An entry is four fields: `view`, `namespace`, `props`, `bind`. Each says
@@ -47,7 +47,7 @@ system is positional except the chain of layers, and the chain is data
 
 ### The file tree is the kit
 
-A file is named by its position in the kit: the compositor whose `$kit`
+A file is named by its position in the kit: the compositor whose `kit`
 names the role, a dot, the role key exactly as `order` spells it, a second
 dot and a variant name when the file is an alternate view for that role. A
 compositor's own three files carry its bare class name. A class file whose
@@ -114,7 +114,7 @@ static bindPart({ model, item }: Kit.Seam<$MessagePartList, SessionLog.Part>): M
 ```
 
 and the kit names it on every entry it feeds: `bind: this.bindPart`. The
-`$kit` getter runs once per class with `this` as that class, so a subclass
+`kit` getter runs once per class with `this` as that class, so a subclass
 that overrides `bindPart` with `...super.bindPart(seam)` changes what every
 part receives without redeclaring the kit; the base kit keeps its own
 function. An inline arrow can never be extended. A bind with an annotated
@@ -202,7 +202,6 @@ for the rule is elsewhere in this file.
 ```ts
 // message/ChatMessage.ts — one row of the thread: its sections in order
 import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
 import { Kit } from '../../../kit/Kit';
 import { KitContainer } from '../../../kit/KitContainer';
 import { MessagePartList } from './message-part/MessagePartList';
@@ -217,8 +216,8 @@ import type { SessionLog } from '../SessionLog';
 
 class $ChatMessage extends KitContainer.$Class<ChatMessage.Roles> {
   /** the row's sections in the order the template renders them — built once per class by
-   *  Static(); each leaf decides its own presence at its root */
-  static override get $kit(): ChatMessage.Roles {
+   *  `@cached`; each leaf decides its own presence at its root */
+  static override get kit(): ChatMessage.Roles {
     return {
       Gutter: { view: GutterView },
       Header: { view: HeaderView },
@@ -282,7 +281,7 @@ class $ChatMessage extends KitContainer.$Class<ChatMessage.Roles> {
 }
 
 export namespace ChatMessage {
-  export const $Class = Static($ChatMessage);
+  export const $Class = $ChatMessage;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 
@@ -331,7 +330,7 @@ const model = new (
 ```
 
 The rules this carries: the class extends `KitContainer.$Class<X.Roles>`;
-`$kit` declares its return type and never uses `satisfies`; `Roles` names
+`kit` declares its return type and never uses `satisfies`; `Roles` names
 each classed entry's namespace; entries are declared in the sequence
 `order` renders them, `view` first; a bind is a named static the entry
 names; the template names no role and carries no `v-if`; the constructor
@@ -380,7 +379,6 @@ no state and constructs nothing.
 ```ts
 // message/message-part/MessagePartList.ts — the parts of one message as a list
 import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import { MessagePartText } from './MessagePart.Text';
@@ -397,7 +395,7 @@ class $MessagePartList extends KitContainer.$Class<MessagePartList.Roles, Sessio
   /** a role per part kind, each naming the one bind they share; `Roles` types the entries loosely
    *  on purpose — each part class declares `part` as its own kind while the seam's item is the
    *  union `roleOf` narrows at runtime */
-  static override get $kit(): MessagePartList.Roles {
+  static override get kit(): MessagePartList.Roles {
     return {
       Text: { view: MessagePartTextView, namespace: MessagePartText, bind: this.bindPart },
       Thinking: {
@@ -465,7 +463,7 @@ class $MessagePartList extends KitContainer.$Class<MessagePartList.Roles, Sessio
 }
 
 export namespace MessagePartList {
-  export const $Class = Static($MessagePartList);
+  export const $Class = $MessagePartList;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 
@@ -508,7 +506,6 @@ const model = new (
 ```ts
 // message/message-part/MessagePart.Text.ts — role Text of the list; the stem spells $MessagePartText
 import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
 import type { MessagePart } from './MessagePart';
 import type { SessionLog } from '../../SessionLog';
 
@@ -526,7 +523,7 @@ class $MessagePartText {
 }
 
 export namespace MessagePartText {
-  export const $Class = Static($MessagePartText);
+  export const $Class = $MessagePartText;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }
@@ -547,7 +544,7 @@ class $MessagePartToolCall extends KitContainer.$Class<
   MessagePartToolCall.Roles,
   SessionLog.ToolCall
 > {
-  static override get $kit(): MessagePartToolCall.Roles {
+  static override get kit(): MessagePartToolCall.Roles {
     return {
       Generic: { view: ToolCallGenericView, namespace: ToolCall, bind: this.bindCard },
       Mcp: { view: ToolCallMcpView, namespace: ToolCallMcp, bind: this.bindCard },
@@ -567,7 +564,7 @@ class $MessagePartToolCall extends KitContainer.$Class<
 
   /** the role for a tool name: its own card, then a family by prefix, then the generic card */
   static roleFor(name: string): MessagePartToolCall.Role {
-    if (Object.hasOwn(this.$kit, name)) return name as MessagePartToolCall.Role;
+    if (Object.hasOwn(this.kit, name)) return name as MessagePartToolCall.Role;
     if (name.startsWith('mcp__')) return 'Mcp';
     if (this.TASK_TOOLS.test(name)) return 'Task';
     return 'Generic';
@@ -686,9 +683,9 @@ import MessagePartImageView from './MessagePart.Image.vue';
 
 class $DensePartList extends MessagePartList.$Class {
   /** the shipped kit plus one role; the shipped entries keep their bind, which is now this class's */
-  static override get $kit(): DensePartList.Roles {
+  static override get kit(): DensePartList.Roles {
     return {
-      ...super.$kit,
+      ...super.kit,
       Image: { view: MessagePartImageView, namespace: MessagePartImage, bind: this.bindPart }
     };
   }
@@ -711,7 +708,7 @@ class $DensePartList extends MessagePartList.$Class {
 }
 
 export namespace DensePartList {
-  export const $Class = Static($DensePartList);
+  export const $Class = $DensePartList;
   export let Class = Reactive($Class);
   export type Role = MessagePartList.Role | 'Image';
   export type Roles = Kit.Roles<Role, $DensePartList, SessionLog.Part>;
@@ -728,7 +725,7 @@ const DenseChat = Kit.Class.derive(
 The rules: a layer that must change a getter, a bind or `roleOf` is a
 subclass of the raw `$Class`, with `override` and a `super` fallback, and
 it is patched in through `namespace:`; `super.bindPart(seam)` works because
-`Static()` caches every bound method under its own symbol; `...super.$kit`
+`Static()` caches every bound method under its own symbol; `...super.kit`
 works because a `$`-getter runs once per class with `this` as that class.
 
 ### Plugins, and reading the chain back
@@ -801,7 +798,7 @@ class $ThemedCode extends Code.$Class {
 }
 
 export namespace ThemedCode {
-  export const $Class = Static($ThemedCode);
+  export const $Class = $ThemedCode;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;
@@ -830,7 +827,7 @@ node drive.cjs   # Playwright over http://localhost:5174/examples/ai-chat — lo
 
 ## The type layer, as it actually behaves
 
-- **`$kit` declares its return type.** `static get $kit(): X.Roles`, with
+- **`kit` declares its return type.** `static get kit(): X.Roles`, with
   `Roles` naming each entry's namespace (`Kit.Entry<$X, Item, typeof
 Child>`). The `satisfies` form keeps the literal's inferred type, which
   carries each view's concrete SFC component type; a classless leaf's props
@@ -868,7 +865,7 @@ Themed.Props; declare emit: Themed.Emits;` — no field, no initializer,
   union `roleOf` narrows at runtime, so no single class can check it. The
   list's `Roles` is `Kit.Roles<Role, $MessagePartList, SessionLog.Part>`
   and the entries are plain literals.
-- **`KitContainer.self` is a statics contract**, `{ $kit }`, so every
+- **`KitContainer.self` is a statics contract**, `{ kit }`, so every
   subclass's own `self` — its whole constructor — narrows it without
   conflict. `Composer.Model` is the raw class type, not
   `InstanceType<typeof Class>`, or the kit that names the picker cycles.
@@ -881,7 +878,7 @@ registered symbol per name, shared by every accessor of that name in a
 hierarchy. A child's `static override greet() { return super.greet() }` read
 the parent's accessor with `this` as the child, found the child's own bound
 override already cached under the shared key, and called itself. The same
-latent defect sat under `$`-caches, where `super.$kit` could return the
+latent defect sat under `$`-caches, where `super.kit` could return the
 child's cached value. The fix is one unregistered symbol per accessor, with
 the re-wrap guard skipping `STATIC_RAW` and the issued keys explicitly. The
 engine spec `super reaches the parent under Static()` binds it in both read
@@ -1033,6 +1030,6 @@ subkit: { Image: … } }` — two named moves, explicit and typed. That is
   the kit and belongs to the scroller.
 - Eighteen `vue-tsc` errors remain in `ChooseField`, the scroller and the
   props-contract example, files the kit work does not touch.
-- The naming rule, the `$kit` return-type rule, `declare` widening and the
+- The naming rule, the `kit` return-type rule, `declare` widening and the
   `vue-tsc` invocation live in code, in this file and in LESSONS.md. The
   ivue skill and the malleability guide do not yet say them.

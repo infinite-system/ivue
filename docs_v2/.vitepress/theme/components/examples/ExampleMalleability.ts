@@ -1,6 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../../../../lib/Reactive';
-import { Static } from '../../../../../lib/Static';
+import { cached, Reactive } from '../../../../../lib/Reactive';
 import { Kit } from '@kit/Kit';
 import { Gallery } from './malleability/Gallery';
 import GalleryView from './malleability/Gallery.vue';
@@ -20,7 +19,7 @@ import StatsFootView from './malleability/StatsFoot.vue';
 // against the shipped one and names what changed.
 class $ExampleMalleability {
   /** The overrides, built once per receiver: every one is the shipped Gallery plus a patch. */
-  static get $variants(): ExampleMalleability.Variant[] {
+  @cached static get variants(): ExampleMalleability.Variant[] {
     const sections = { Head: { view: TabHeadView }, Foot: { view: StatsFootView } };
     const engine = { Code: { namespace: HljsCode } };
     const knobs = {
@@ -163,7 +162,7 @@ class $ExampleMalleability {
   }
 
   /** The namespaces the tree is built from, by name — a minified build keeps no class names. */
-  static get $named(): Map<Kit.Namespace, string> {
+  @cached static get named(): Map<Kit.Namespace, string> {
     return new Map<Kit.Namespace, string>([
       [Gallery, 'Gallery'],
       [Snippet, 'Snippet'],
@@ -177,7 +176,7 @@ class $ExampleMalleability {
   static baseName(namespace: Kit.Namespace): string {
     let current: Kit.Namespace | undefined = namespace;
     while (current?.derivedFrom) current = current.derivedFrom;
-    return (current && this.$named.get(current)) ?? '?';
+    return (current && this.named.get(current)) ?? '?';
   }
 
   static isDerived(namespace: Kit.Namespace): boolean {
@@ -219,7 +218,7 @@ class $ExampleMalleability {
   }
 
   get variants(): ExampleMalleability.Variant[] {
-    return this.self.$variants;
+    return this.self.variants;
   }
 
   get selected(): ExampleMalleability.Variant {
@@ -313,7 +312,7 @@ class $ExampleMalleability {
       changedProps: false,
       changed: false
     });
-    const kit = namespace?.Class.$kit;
+    const kit = namespace?.Class.kit;
     if (!kit) return;
     for (const [childRole, child] of Object.entries(kit)) {
       this.walk(childRole, child as Kit.Entry, depth + 1, lines);
@@ -322,7 +321,7 @@ class $ExampleMalleability {
 }
 
 export namespace ExampleMalleability {
-  export const $Class = Static($ExampleMalleability); // anchor — it declares statics
+  export const $Class = $ExampleMalleability; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance;
 

@@ -1,6 +1,5 @@
 import { computed, nextTick, ref, shallowRef, watch, type ShallowUnwrapRef } from 'vue';
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import VirtualScrollerView from '../virtual-scroller/VirtualScroller.vue';
 import type { Chat } from './Chat';
@@ -19,8 +18,8 @@ import type { Kit } from '../../kit/Kit';
 // index narrow it further; while the box holds text or focus the card
 // stays, so the reader can type without the pointer pinning it.
 class $Peek {
-  /** the roles the peek composes — the mini scroller; built once per class by Static() */
-  static get $kit(): Peek.Roles {
+  /** the roles the peek composes — the mini scroller; built once per class by `@cached` */
+  @cached static get kit(): Peek.Roles {
     return {
       Scroller: { view: VirtualScrollerView, namespace: VirtualScroller }
     };
@@ -52,7 +51,7 @@ class $Peek {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get chat(): Chat.Model {
@@ -453,7 +452,7 @@ class $Peek {
 export namespace Peek {
   /** the roles this class composes — declared, so a view's props and this kit never name each other's inferred types */
   export type Roles = { Scroller: Kit.Entry<$Peek, undefined, typeof VirtualScroller> };
-  export const $Class = Static($Peek);
+  export const $Class = $Peek;
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>;
   export type Instance = typeof Class.Instance;

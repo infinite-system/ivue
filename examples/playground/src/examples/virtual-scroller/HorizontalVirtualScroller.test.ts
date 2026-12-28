@@ -18,7 +18,6 @@ subclass inherits them by construction.
 
 import { expect, test, vi } from 'vitest';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { HorizontalVirtualScroller } from './HorizontalVirtualScroller';
 import { VirtualScroller } from './VirtualScroller';
 import { hosted } from './hosted';
@@ -56,7 +55,7 @@ class $Probe extends (HorizontalVirtualScroller.$Class as typeof HorizontalVirtu
 }
 
 namespace Probe {
-  export const $Class = Static($Probe);
+  export const $Class = $Probe;
   export let Class = Reactive($Probe) as unknown as typeof $Probe;
 }
 

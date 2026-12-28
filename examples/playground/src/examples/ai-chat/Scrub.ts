@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 
 // The one set of rules that keeps a session file publishable. The build
 // script runs them over the shipped sample, and the page runs them again
@@ -112,7 +111,7 @@ class $Scrub {
 }
 
 export namespace Scrub {
-  export const $Class = Static($Scrub);
+  export const $Class = $Scrub;
   export let Class = $Class;
 
   export interface Rule {

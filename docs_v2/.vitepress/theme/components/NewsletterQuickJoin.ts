@@ -2,7 +2,6 @@ import { ref, shallowRef, type ExtractPropTypes, type PropType } from 'vue';
 import { useRoute } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
 import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
-import { Static } from '../../../../lib/Static';
 import { captureEvent } from '../analytics';
 import { loadTurnstileScript } from '../turnstile';
 
@@ -220,7 +219,7 @@ class $NewsletterQuickJoin {
 }
 
 export namespace NewsletterQuickJoin {
-  export const $Class = Static($NewsletterQuickJoin); // anchor — it declares statics; children `extends` this
+  export const $Class = $NewsletterQuickJoin; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   // the type of every unwrapping surface (defineExpose, reactive())
   export type Instance = typeof Class.Instance;

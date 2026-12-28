@@ -9,7 +9,7 @@
 // teardown the class declares — the same lifecycle the SFC gives it.
 //
 // Use it for any class whose constructor touches the lifecycle. A class
-// with no hooks (a pure Static class, a hosted capability constructed by
+// with no hooks (a class of statics alone, a hosted capability constructed by
 // its owner) is constructed directly.
 import { mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';

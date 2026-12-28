@@ -40,7 +40,6 @@
 // in-item fraction before riding the same converge loop.
 import { nextTick, watch, type ComputedRef, type Ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import type { VirtualScrollerGeometry } from './VirtualScrollerGeometry';
 
 class $VirtualScrollerLanding {
@@ -314,7 +313,7 @@ class $VirtualScrollerLanding {
 }
 
 export namespace VirtualScrollerLanding {
-  export const $Class = Static($VirtualScrollerLanding); // anchor — it declares statics
+  export const $Class = $VirtualScrollerLanding; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the scroller hosts one
   export type Instance = typeof Class.Instance;
 

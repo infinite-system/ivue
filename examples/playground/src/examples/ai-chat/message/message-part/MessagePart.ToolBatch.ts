@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
+import { cached, Reactive } from '../../../../ivue';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import { Icons } from '../../Icons';
@@ -17,7 +16,7 @@ import type { MessagePart } from './MessagePart';
 // reset each other.
 class $MessagePartToolBatch extends KitContainer.$Class<MessagePartToolBatch.Roles> {
   /** the batch in its order: its one row, then its calls as a list of their own */
-  static override get $kit(): MessagePartToolBatch.Roles {
+  @cached static override get kit(): MessagePartToolBatch.Roles {
     return {
       Head: { view: MessagePartToolBatchHeadView },
       Calls: {
@@ -163,7 +162,7 @@ export namespace MessagePartToolBatch {
     isMany: boolean;
   }
 
-  export const $Class = Static($MessagePartToolBatch);
+  export const $Class = $MessagePartToolBatch;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

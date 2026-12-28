@@ -14,7 +14,8 @@ the glide's feel rests on.
 import { expect, test, vi } from 'vitest';
 import { LenisUtils } from './LenisUtils';
 
-const { clamp, truncate, lerp, damp, modulo, debounce } = LenisUtils.Class;
+const { clamp, truncate, lerp, modulo, debounce } = LenisUtils.Class;
+const damp: typeof LenisUtils.Class.damp = (...given) => LenisUtils.Class.damp(...given);
 
 // domain-invariant: $LenisUtils — If damp is advanced, then the value closes 1 − e^(−λ·dt) of the gap, so two half steps equal one whole step; clamp holds the bounds; modulo keeps the divisor's sign; debounce runs once, after the last call, with that call's arguments.
 // invariant: A swipe becomes the glide it meant on every phone (examples/playground/src/lenis/lenis.invariants.md)

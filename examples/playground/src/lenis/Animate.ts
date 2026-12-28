@@ -1,4 +1,3 @@
-import { Static } from '../Static';
 import { LenisUtils } from './LenisUtils';
 
 /**
@@ -123,7 +122,7 @@ class $Animate {
 }
 
 export namespace Animate {
-  export const $Class = Static($Animate); // anchored — the settle band is a static
+  export const $Class = $Animate; // anchored — the settle band is a static
   export let Class = $Class; // plain — no reactive state, no Reactive()
   // raw-instance type — fields, parameters, returns
   export type Model = InstanceType<typeof Class>;

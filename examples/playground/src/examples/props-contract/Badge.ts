@@ -5,7 +5,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults } from '../../props';
-import { Static } from '../../Static';
 
 class $Badge {
   /* Contract — STATIC */
@@ -66,7 +65,7 @@ class $Badge {
 }
 
 export namespace Badge {
-  export const $Class = Static($Badge); // anchor — it declares statics; children `extends` this
+  export const $Class = $Badge; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

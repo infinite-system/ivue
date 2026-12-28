@@ -184,3 +184,10 @@ it('called where no getter returns it, keeps no other getter’s value', () => {
   expect(page.list).not.toBe(page.list);
   expect(page.none).toBe(null);
 });
+it('is cleared for a child class nobody gave to Reactive() as well', () => {
+  class Unwrapped extends Page {}
+  const page = new Unwrapped();
+  const before = page.project;
+  page.$stopEffects();
+  expect(page.project).not.toBe(before);
+});

@@ -1,6 +1,5 @@
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import VirtualScrollerView from '../virtual-scroller/VirtualScroller.vue';
 import { Kit } from '../../kit/Kit';
@@ -19,7 +18,7 @@ import { SessionLog } from './SessionLog';
 // pages they need.
 class $Index {
   /** the one role the index composes: its own scroller over the filtered rows */
-  static get $kit(): Index.Roles {
+  @cached static get kit(): Index.Roles {
     return {
       Scroller: { view: VirtualScrollerView, namespace: VirtualScroller }
     };
@@ -79,7 +78,7 @@ class $Index {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get searchIcon(): string {
@@ -653,7 +652,7 @@ class $Index {
 export namespace Index {
   /** the roles this class composes — declared, so a view's props and this kit never name each other's inferred types */
   export type Roles = { Scroller: Kit.Entry<$Index, undefined, typeof VirtualScroller> };
-  export const $Class = Static($Index);
+  export const $Class = $Index;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

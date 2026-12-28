@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 // The reader's settings, one per page: the theme, the density and the
 // tree the chat is rendered with. A store the settings panel writes and
@@ -70,7 +69,7 @@ class $ChatSettings {
 }
 
 export namespace ChatSettings {
-  export const $Class = Static($ChatSettings);
+  export const $Class = $ChatSettings;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Model = InstanceType<typeof Class>;

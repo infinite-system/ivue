@@ -1,12 +1,11 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { Reactive } from '../../../../../../lib/Reactive';
+import { cached, Reactive } from '../../../../../../lib/Reactive';
 import {
   definePropTypes,
   propsWithDefaults,
   type ExtractPropDefaultTypes,
 } from '../../../../../../lib/props';
 import { nestedProps } from '../../../../../../lib/nestedProps';
-import { Static } from '../../../../../../lib/Static';
 import { Kit } from '@kit/Kit';
 import { Snippet } from './Snippet';
 import SnippetView from './Snippet.vue';
@@ -15,7 +14,7 @@ import SnippetView from './Snippet.vue';
 // one role, and an override two levels down reaches the code block
 // inside every card through it.
 class $Gallery {
-  static get $kit() {
+  @cached static get kit() {
     return {
       Snippet: { namespace: Snippet, view: SnippetView }
     } satisfies Kit.Of<'Snippet'>;
@@ -78,7 +77,7 @@ class $Gallery {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get snippets(): Snippet.Source[] {
@@ -87,7 +86,7 @@ class $Gallery {
 }
 
 export namespace Gallery {
-  export const $Class = Static($Gallery);
+  export const $Class = $Gallery;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

@@ -17,7 +17,6 @@ import {
   type ComputedRef
 } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { FlyweightLogic } from './FlyweightLogic';
 import { FlyweightCell } from './model/FlyweightCell';
 import { FlyweightSheet } from './model/FlyweightSheet';
@@ -334,7 +333,7 @@ class $FlyweightGridPage {
 export namespace FlyweightGridPage {
   /* Identity */
 
-  export const $Class = Static($FlyweightGridPage); // anchor — it declares statics
+  export const $Class = $FlyweightGridPage; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

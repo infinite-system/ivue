@@ -6,7 +6,6 @@
 // instrument the scenes will be built with.
 import { ref, watch } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { Ranges } from './Ranges';
 import type { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 
@@ -168,7 +167,7 @@ class $ScrollTheaterLab {
 }
 
 export namespace ScrollTheaterLab {
-  export const $Class = Static($ScrollTheaterLab);
+  export const $Class = $ScrollTheaterLab;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

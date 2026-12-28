@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // The dashboard's only transport — every /admin call flows through here.
 // The admin secret lives in sessionStorage (never the bundle); in local
@@ -411,7 +410,7 @@ class $Api {
 }
 
 export namespace Api {
-  export const $Class = Static($Api);
+  export const $Class = $Api;
   export let Class = $Class;
   // ---- the shapes this surface speaks: Api.SubscriberRow, Api.PressExpression … ----
 

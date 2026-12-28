@@ -35,7 +35,6 @@
 // which is why the owner exposes cancelLoopFrame.
 import { ref, type ComputedRef, type Ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import type { Lenis } from '../../lenis/Lenis';
 
 class $VirtualScrollerAutoplay {
@@ -365,7 +364,7 @@ class $VirtualScrollerAutoplay {
 }
 
 export namespace VirtualScrollerAutoplay {
-  export const $Class = Static($VirtualScrollerAutoplay); // anchor — it declares statics
+  export const $Class = $VirtualScrollerAutoplay; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the scroller hosts one
   export type Instance = typeof Class.Instance;
 

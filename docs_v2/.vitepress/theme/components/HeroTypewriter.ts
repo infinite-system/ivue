@@ -3,7 +3,6 @@
 // first line; the animation only takes over after mount.
 import { ref } from 'vue';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $HeroTypewriter {
   /* Knobs — STATIC */
@@ -109,7 +108,7 @@ class $HeroTypewriter {
 }
 
 export namespace HeroTypewriter {
-  export const $Class = Static($HeroTypewriter); // anchor — it declares statics
+  export const $Class = $HeroTypewriter; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { ToolCall } from './ToolCall';
 import ToolCallMcpCaptionView from './ToolCall.Mcp.Caption.vue';
 
@@ -7,8 +6,8 @@ import ToolCallMcpCaptionView from './ToolCall.Mcp.Caption.vue';
 // as JSON, and a screenshot when the result carried one.
 class $ToolCallMcp extends ToolCall.$Class {
   /** this card's caption has its own line; every other role is the base's */
-  static override get $kit(): ToolCall.Roles {
-    return { ...super.$kit, Caption: { view: ToolCallMcpCaptionView } };
+  @cached static override get kit(): ToolCall.Roles {
+    return { ...super.kit, Caption: { view: ToolCallMcpCaptionView } };
   }
 
   get server(): string {
@@ -51,7 +50,7 @@ class $ToolCallMcp extends ToolCall.$Class {
 }
 
 export namespace ToolCallMcp {
-  export const $Class = Static($ToolCallMcp);
+  export const $Class = $ToolCallMcp;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

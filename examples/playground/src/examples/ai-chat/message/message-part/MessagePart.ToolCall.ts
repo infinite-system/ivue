@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
+import { cached, Reactive } from '../../../../ivue';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import type { SessionLog } from '../../SessionLog';
@@ -27,7 +26,7 @@ class $MessagePartToolCall extends KitContainer.$Class<
   SessionLog.ToolCall
 > {
   /** the cards: one per tool name, and three families — the generic card, MCP, and the task tools */
-  static override get $kit(): MessagePartToolCall.Roles {
+  @cached static override get kit(): MessagePartToolCall.Roles {
     return {
       Generic: { view: ToolCallView, namespace: ToolCall, bind: this.bindCard },
       Mcp: { view: ToolCallView, namespace: ToolCallMcp, bind: this.bindCard },
@@ -54,7 +53,7 @@ class $MessagePartToolCall extends KitContainer.$Class<
 
   /** the role for a tool name: its own card, then a family by prefix, then the generic card */
   static roleFor(name: string): MessagePartToolCall.Role {
-    if (Object.hasOwn(this.$kit, name)) return name as MessagePartToolCall.Role;
+    if (Object.hasOwn(this.kit, name)) return name as MessagePartToolCall.Role;
     if (name.startsWith('mcp__')) return 'Mcp';
     if (this.TASK_TOOLS.test(name)) return 'Task';
     return 'Generic';
@@ -62,12 +61,12 @@ class $MessagePartToolCall extends KitContainer.$Class<
 
   /** the card for a tool name */
   static toolFor(name: string): Kit.Entry {
-    return this.$kit[this.roleFor(name)];
+    return this.kit[this.roleFor(name)];
   }
 
   /** whether a name has a card of its own or a family's */
   static isMapped(name: string): boolean {
-    return Object.hasOwn(this.$kit, name) || name.startsWith('mcp__') || this.TASK_TOOLS.test(name);
+    return Object.hasOwn(this.kit, name) || name.startsWith('mcp__') || this.TASK_TOOLS.test(name);
   }
 
   constructor(public props: MessagePartToolCall.Props) {
@@ -106,7 +105,7 @@ export namespace MessagePartToolCall {
     | 'Artifact';
   export type Roles = Kit.Roles<Role, $MessagePartToolCall>;
 
-  export const $Class = Static($MessagePartToolCall);
+  export const $Class = $MessagePartToolCall;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = MessagePart.Props<SessionLog.ToolCallPart>;

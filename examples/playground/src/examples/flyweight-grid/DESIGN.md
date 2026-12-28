@@ -170,7 +170,7 @@ If the design holds, none of these can occur:
 
 ## Files
 
-- `FlyweightLogic.ts` — a `Static()` capability class: config, column
+- `FlyweightLogic.ts` — a static capability class: config, column
   layout, pattern sources and value mapping in one extensible seam.
 - `model/FlyweightSheet.ts` — columnar stores, two-tier overlay, formula
   cache + derived bridge, parser seam, `stats()`.

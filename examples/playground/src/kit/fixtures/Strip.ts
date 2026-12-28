@@ -1,8 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { nestedProps } from '../../nestedProps';
-import { Static } from '../../Static';
 import { Kit } from '../Kit';
 import { KitContainer } from '../KitContainer';
 import { Code } from './Code';
@@ -17,7 +16,7 @@ import StripFooterView from './Strip.Footer.vue';
 // inserts, drops, moves or dresses one by relations against names.
 class $Strip extends KitContainer.$Class<Strip.Roles, string> {
   /** the sections in their order, and the list role with the bind that feeds each item */
-  static override get $kit(): Strip.Roles {
+  @cached static override get kit(): Strip.Roles {
     return {
       Header: { view: StripHeaderView },
       Body: { view: StripBodyView },
@@ -79,7 +78,7 @@ class $Strip extends KitContainer.$Class<Strip.Roles, string> {
 }
 
 export namespace Strip {
-  export const $Class = Static($Strip);
+  export const $Class = $Strip;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

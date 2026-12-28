@@ -59,18 +59,17 @@ The samples below are from the spec's tree, whose files sit under
 snippet card in place of the card.
 
 **The kit is a static on the class.** A model that composes others
-declares the roles its subtree needs as `static get $kit()`, a record of
+declares the roles its subtree needs as `@cached static get kit()`, a record of
 entries. An entry names a role's view and, when the role has a class of
 its own, the namespace that view constructs. The kit is what you read to
 see the component, the way you would read a template, so `view` comes
-first in every entry: what renders, then what runs it. Under `Static()` a
-`$`-prefixed getter is built once per class and cached on that class, so
-a subclass never sees its parent's kit.
+first in every entry: what renders, then what runs it. `@cached` builds it
+once for each class, so a subclass never sees its parent's kit.
 
 ```ts
 // Card.ts — the roles a card composes
 class $Card {
-  static get $kit() {
+  static get kit() {
     return {
       Header: { view: CardHeaderView },
       Body: { view: CardBodyView },
@@ -80,7 +79,7 @@ class $Card {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 }
 ```
@@ -122,16 +121,16 @@ const model = new (props.kit?.namespace.Class ?? Code.Class)(props, emit);
 A view mounted with no `kit` prop constructs its own class, so a demo
 or a spec needs no kit at all.
 
-**An override is a subclass.** Spread `super.$kit` and replace the
+**An override is a subclass.** Spread `super.kit` and replace the
 entries you mean to. Because every model reads only its own class's
 kit, pointing a role at a subclass swaps that whole subtree.
 
 ```ts
 // FancyCard.ts — three sections swapped, the Code role kept
 class $FancyCard extends Card.$Class {
-  static override get $kit() {
+  static override get kit() {
     return {
-      ...super.$kit,
+      ...super.kit,
       Header: { view: CardHeaderFancyView },
       Body: { view: CardBodyGroupedView },
       Frame: { view: CardFrameFancyView },
@@ -152,10 +151,10 @@ the kit is first read. The nesting reads as the tree it describes.
 ```ts
 // a themed code block under every card of a panel, from the panel's kit
 class $ThemedPanel extends Panel.$Class {
-  static override get $kit() {
+  static override get kit() {
     return Kit.Class.resolve({
-      ...super.$kit,
-      Card: { ...super.$kit.Card, subkit: { Code: { namespace: ThemedCode } } },
+      ...super.kit,
+      Card: { ...super.kit.Card, subkit: { Code: { namespace: ThemedCode } } },
     });
   }
 }
@@ -164,7 +163,7 @@ class $ThemedPanel extends Panel.$Class {
 The same call works from data at runtime, which is what the demo above
 does: `Kit.Class.derive(Panel, patch)` returns a namespace whose `$Class`
 extends the shipped one, whose `Class` is `Reactive` of it, and whose
-`$kit` is the shipped kit merged with the patch. What a subclass file
+`kit` is the shipped kit merged with the patch. What a subclass file
 would export, without the file.
 
 ## Sections are roles too
@@ -336,7 +335,7 @@ and never a namespace, a view or a props bag.
 ## What never happens
 
 Every function in `Kit` builds new objects and only reads the base. A
-subclass's `$kit` is never its parent's object. A base kit, namespace or
+subclass's `kit` is never its parent's object. A base kit, namespace or
 view is never changed by resolving an override. Two trees on one page
 never share a swap unless both asked for it through the `Class` slot.
 The specs plant each of these and assert the refusal.

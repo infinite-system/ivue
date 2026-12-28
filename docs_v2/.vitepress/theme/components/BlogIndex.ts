@@ -5,7 +5,6 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { withBase } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 import { data as allPosts } from '../../../blog/blog.data.mjs';
 import { rankPosts } from '../blog-search';
 
@@ -351,7 +350,7 @@ class $BlogIndex {
 }
 
 export namespace BlogIndex {
-  export const $Class = Static($BlogIndex); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogIndex; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

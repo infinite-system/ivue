@@ -2,28 +2,27 @@
 // module singleton. No Pinia, no defineStore, no plugin: the class IS the
 // store, and ProjectStore.Class.use() hands every caller the same instance.
 import { reactive, ref, shallowRef } from 'vue';
-import { Reactive, type ReactiveHelpers } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive, type ReactiveHelpers } from '../../ivue';
 
 class $ProjectStore {
   /** The ONE store instance — a `$`-static, so it constructs on first
    *  read (after the app exists, immune to module-load order) and is
    *  cached on the receiver. It constructs through the namespace slot, so
    *  a test double swapped into `Class` is what gets built. */
-  protected static get $shared(): ProjectStore.Instance {
+  @cached protected static get shared(): ProjectStore.Instance {
     return new ProjectStore.Class();
   }
 
   /** The store as a `reactive()` view — refs auto-unwrap on read AND
    *  write, no `.value`. A store that wants to publish itself this way
    *  returns this from use() instead of $shared. */
-  protected static get $sharedReactive() {
+  @cached protected static get sharedReactive() {
     return reactive(new ProjectStore.Class() as ProjectStore.Instance);
   }
 
   /** The store singleton: every caller receives the SAME instance. */
   static use(): ProjectStore.Instance {
-    return this.$shared;
+    return this.shared;
   }
 
   static readonly STORAGE_KEY = 'ivue-example-project-store';
@@ -144,7 +143,7 @@ class $ProjectStore {
 interface $ProjectStore extends ReactiveHelpers {}
 
 export namespace ProjectStore {
-  export const $Class = Static($ProjectStore); // anchor — it declares statics; children `extends` this
+  export const $Class = $ProjectStore; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this (use() does, once)
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

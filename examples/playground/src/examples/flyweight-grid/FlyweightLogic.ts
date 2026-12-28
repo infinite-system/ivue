@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 
 /**
  * Config, column layout and value mapping for the flyweight grid — a
@@ -22,17 +21,11 @@ import { Static } from '../../Static';
  *   J    (9)     =J{r-1}+A{r}          running sum, block-reset every 50
  *   K…T  (10–19) even = data, odd = =<left1>{r}+<left2>{r}  (cross mesh)
  *
- * HOT PATH: Static()'s bound methods are plain-function speed once
- * read — the only per-call cost is reading the method through the
- * accessor inside a loop. FlyweightSheet's 9,000,000-call seeding loop
- * therefore destructures the methods it needs once
- * (`const { isDataCol, numDataValue } = this.Logic`) — one read of the
- * sheet's overridable Logic seam, so BOTH swap axes are honored: a
- * class swapped into the namespace slot, and a sheet subclass
- * overriding `get Logic()` to route the whole layer elsewhere — and
- * measures at or better than the original module functions (77-82ms vs
- * 89ms for 20M cells, in-browser medians). Ordinary call counts can use
- * `FlyweightLogic.Class.method()` directly and never notice.
+ * HOT PATH: FlyweightSheet's 9,000,000-call seeding loop takes the class
+ * once above it (`const logic = this.Logic`), one read of the sheet's
+ * overridable Logic seam, so BOTH swap axes are honored: a class swapped
+ * into the namespace slot, and a sheet subclass overriding `get Logic()`
+ * to route the whole layer elsewhere.
  */
 class $FlyweightLogic {
   static readonly COLS = 20;
@@ -204,7 +197,7 @@ class $FlyweightLogic {
 export namespace FlyweightLogic {
   /* Identity */
 
-  export const $Class = Static($FlyweightLogic); // raw — children extend this
+  export const $Class = $FlyweightLogic; // raw — children extend this
   export let Class = $Class; // selected — callers read this
 
   /* Types */

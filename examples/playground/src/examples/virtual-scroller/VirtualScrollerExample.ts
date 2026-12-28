@@ -1,6 +1,5 @@
 import { ref, shallowRef, watch } from 'vue';
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import type { VirtualScroller } from './VirtualScroller';
 
 class $VirtualScrollerExample {
@@ -19,7 +18,7 @@ class $VirtualScrollerExample {
   /** A million rows must stay memory-sane: bodies are 24 SHARED string
    *  variants — unique text per row would be hundreds of MB of strings.
    *  Built once per receiver. */
-  protected static get $bodyVariants(): string[] {
+  @cached protected static get bodyVariants(): string[] {
     return this.buildBodyVariants();
   }
 
@@ -40,7 +39,7 @@ class $VirtualScrollerExample {
   }
 
   static buildItems(): VirtualScrollerExample.Row[] {
-    const variants = this.$bodyVariants;
+    const variants = this.bodyVariants;
     const items = new Array(this.ITEM_COUNT);
     for (let index = 0; index < this.ITEM_COUNT; index++) {
       items[index] = {
@@ -309,7 +308,7 @@ class $VirtualScrollerExample {
 export namespace VirtualScrollerExample {
   /* Identity */
 
-  export const $Class = Static($VirtualScrollerExample); // anchor — it declares statics; children `extends` this
+  export const $Class = $VirtualScrollerExample; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

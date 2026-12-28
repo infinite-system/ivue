@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
+import { cached, Reactive } from '../../../../ivue';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import { ToolCallSubThread } from './tool-call/ToolCall.SubThread';
@@ -17,7 +16,7 @@ import type { MessagePart } from './MessagePart';
 class $MessagePartSystem extends KitContainer.$Class<MessagePartSystem.Roles> {
   /** the line in its order — the clickable line, the detail it folds, the thread its children form —
    *  and the nested thread's own role, which the Thread leaf hosts */
-  static override get $kit(): MessagePartSystem.Roles {
+  @cached static override get kit(): MessagePartSystem.Roles {
     return {
       Line: { view: MessagePartSystemLineView },
       Detail: { view: MessagePartSystemDetailView },
@@ -121,7 +120,7 @@ export namespace MessagePartSystem {
     kit: Kit.Entry;
     model: Instance;
   }
-  export const $Class = Static($MessagePartSystem);
+  export const $Class = $MessagePartSystem;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

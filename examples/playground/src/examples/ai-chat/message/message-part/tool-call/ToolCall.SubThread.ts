@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { Kit } from '../../../../../kit/Kit';
 import { KitContainer } from '../../../../../kit/KitContainer';
 import { ChatMessage } from '../../ChatMessage';
@@ -12,7 +11,7 @@ import type { SessionLog } from '../../../SessionLog';
 // thread is short, so it is not virtualized.
 class $ToolCallSubThread extends KitContainer.$Class<ToolCallSubThread.Roles, Chat.Row> {
   /** the one role a thread composes: a row per message, the same row the top thread renders */
-  static override get $kit(): ToolCallSubThread.Roles {
+  @cached static override get kit(): ToolCallSubThread.Roles {
     return {
       Message: { view: ChatMessageView, namespace: ChatMessage, bind: this.bindRow }
     };
@@ -61,7 +60,7 @@ class $ToolCallSubThread extends KitContainer.$Class<ToolCallSubThread.Roles, Ch
 export namespace ToolCallSubThread {
   export type Roles = Kit.Roles<'Message', $ToolCallSubThread, Chat.Row>;
 
-  export const $Class = Static($ToolCallSubThread);
+  export const $Class = $ToolCallSubThread;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

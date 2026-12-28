@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // The press's markdown subset rendered to HTML for the platform cards
 // that show markdown (Reddit, dev.to, the articles). Text is escaped
@@ -136,6 +135,6 @@ class $Markdown {
 }
 
 export namespace Markdown {
-  export const $Class = Static($Markdown);
+  export const $Class = $Markdown;
   export let Class = $Class;
 }

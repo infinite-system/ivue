@@ -7,7 +7,6 @@
 // it with a tap; this class only measures the layout and relays.
 import { onUnmounted, ref, shallowRef } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { BirdFlockPainter } from './BirdFlockPainter';
 
 class $BirdFlock {
@@ -113,7 +112,7 @@ class $BirdFlock {
 }
 
 export namespace BirdFlock {
-  export const $Class = Static($BirdFlock); // anchor — it declares statics
+  export const $Class = $BirdFlock; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>;
   export type Instance = typeof Class.Instance;

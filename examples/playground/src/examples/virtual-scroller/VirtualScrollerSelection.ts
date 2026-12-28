@@ -27,7 +27,6 @@
 // text by index, the creep factor, and a way to scroll by a signed delta.
 import { ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue';
 import { cached, Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { VirtualScrollerSelectionTouch } from './VirtualScrollerSelectionTouch';
 
 class $VirtualScrollerSelection {
@@ -1499,7 +1498,7 @@ class $VirtualScrollerSelection {
 }
 
 export namespace VirtualScrollerSelection {
-  export const $Class = Static($VirtualScrollerSelection); // anchor — it declares statics
+  export const $Class = $VirtualScrollerSelection; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the scroller hosts one
   export type Instance = typeof Class.Instance;
 

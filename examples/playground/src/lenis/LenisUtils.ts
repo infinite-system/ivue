@@ -1,4 +1,3 @@
-import { Static } from '../Static';
 
 /**
  * LenisUtils — the fork's pure helpers: the maths the lerp and the clamp
@@ -82,6 +81,6 @@ class $LenisUtils {
 }
 
 export namespace LenisUtils {
-  export const $Class = Static($LenisUtils); // anchor — it declares statics
+  export const $Class = $LenisUtils; // anchor — it declares statics
   export let Class = $Class; // plain — statics only
 }

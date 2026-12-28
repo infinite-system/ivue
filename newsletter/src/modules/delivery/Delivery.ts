@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { GmailUi } from '../platform/GmailUi';
 import { Security } from '../platform/Security';
@@ -411,7 +410,7 @@ class $Delivery {
 }
 
 export namespace Delivery {
-  export const $Class = Static($Delivery);
+  export const $Class = $Delivery;
   export let Class = $Class;
 
   export interface PostmarkOutcome {

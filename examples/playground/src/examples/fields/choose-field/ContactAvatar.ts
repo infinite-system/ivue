@@ -3,7 +3,6 @@
 import type { PropType } from 'vue';
 import { Reactive } from '../../../ivue';
 import { definePropTypes, propsWithDefaults } from '../../../props';
-import { Static } from '../../../Static';
 
 class $ContactAvatar {
   /* Contract — STATIC */
@@ -57,7 +56,7 @@ class $ContactAvatar {
 }
 
 export namespace ContactAvatar {
-  export const $Class = Static($ContactAvatar); // anchor — it declares statics
+  export const $Class = $ContactAvatar; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

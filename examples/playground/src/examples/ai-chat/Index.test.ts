@@ -206,7 +206,8 @@ describe('Index', () => {
 
   it('keyboard: arrows move, shift extends, space picks, enter seeks, escape closes, and typing in the box is left alone', () => {
     const { chat, index, unmount } = make();
-    const jump = vi.spyOn(chat, 'jumpTo');
+    const jump = vi.fn(chat.jumpTo);
+    chat.jumpTo = jump;
     const key = (key: string, shiftKey = false) =>
       ({ key, shiftKey, preventDefault() {} }) as KeyboardEvent;
     index.onKeydown(key('ArrowDown'));

@@ -1,7 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ChatShell } from '../../../../../examples/playground/src/examples/ai-chat/ChatShell';
 import { Reactive } from '../../../../../examples/playground/src/ivue';
-import { Static } from '../../../../../lib/Static';
 
 /**
  * Docs chrome, not a scroller feature: a strip of buttons that re-tunes the
@@ -373,7 +372,7 @@ class $ExampleFeelToggle {
 }
 
 export namespace ExampleFeelToggle {
-  export const $Class = Static($ExampleFeelToggle); // anchor — it declares statics
+  export const $Class = $ExampleFeelToggle; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

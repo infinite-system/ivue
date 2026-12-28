@@ -1,5 +1,4 @@
 import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
 import { ToolCall } from './ToolCall';
 
 // A read: the file with line numbers, highlighted by its extension,
@@ -90,7 +89,7 @@ class $ToolCallRead extends ToolCall.$Class {
 }
 
 export namespace ToolCallRead {
-  export const $Class = Static($ToolCallRead);
+  export const $Class = $ToolCallRead;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

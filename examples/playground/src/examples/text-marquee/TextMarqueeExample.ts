@@ -1,7 +1,6 @@
 import { ref } from 'vue';
 
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import type { TextMarquee } from './TextMarquee';
 
 class $TextMarqueeExample {
@@ -21,7 +20,7 @@ class $TextMarqueeExample {
   /** A book-scale text, built once per receiver: 200 chapters of the same
    *  prose bank (one shared string in memory, ~400k characters). The
    *  marquee one-lines it — newlines and all — into a single scrolling line. */
-  static get $bookText(): string {
+  @cached static get bookText(): string {
     return this.buildBookText();
   }
 
@@ -50,7 +49,7 @@ class $TextMarqueeExample {
   }
 
   get bookText() {
-    return this.self.$bookText;
+    return this.self.bookText;
   }
   get bookLengthLabel() {
     return this.bookText.length.toLocaleString();
@@ -109,7 +108,7 @@ class $TextMarqueeExample {
 }
 
 export namespace TextMarqueeExample {
-  export const $Class = Static($TextMarqueeExample); // anchor — it declares statics; children `extends` this
+  export const $Class = $TextMarqueeExample; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

@@ -78,7 +78,6 @@ import { nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { expect, test, vi } from 'vitest';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { VirtualScroller } from './VirtualScroller';
 import { hosted } from './hosted';
 
@@ -176,12 +175,12 @@ class $WebKitProbe extends $Probe {
 }
 
 namespace WebKitProbe {
-  export const $Class = Static($WebKitProbe);
+  export const $Class = $WebKitProbe;
   export let Class = Reactive($WebKitProbe) as unknown as typeof $WebKitProbe;
 }
 
 namespace Probe {
-  export const $Class = Static($Probe);
+  export const $Class = $Probe;
   export let Class = Reactive($Probe) as unknown as typeof $Probe;
 }
 

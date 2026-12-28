@@ -1,7 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { Reactive } from '../../../../lib/Reactive';
 import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
-import { Static } from '../../../../lib/Static';
 
 // A commenter's identicon, drawn from the Worker's avatar seed — a
 // non-reversible handle for their address, so the same person keeps the
@@ -125,7 +124,7 @@ class $CommentAvatar {
 }
 
 export namespace CommentAvatar {
-  export const $Class = Static($CommentAvatar); // anchor — it declares statics
+  export const $Class = $CommentAvatar; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

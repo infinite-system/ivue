@@ -1,13 +1,12 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { ToolCall } from './ToolCall';
 import ToolCallTaskCaptionView from './ToolCall.Task.Caption.vue';
 
 // The task tools: a subject, a status, and the note that went with it.
 class $ToolCallTask extends ToolCall.$Class {
   /** this card's caption has its own line; every other role is the base's */
-  static override get $kit(): ToolCall.Roles {
-    return { ...super.$kit, Caption: { view: ToolCallTaskCaptionView } };
+  @cached static override get kit(): ToolCall.Roles {
+    return { ...super.kit, Caption: { view: ToolCallTaskCaptionView } };
   }
 
   get verb(): string {
@@ -43,7 +42,7 @@ class $ToolCallTask extends ToolCall.$Class {
 }
 
 export namespace ToolCallTask {
-  export const $Class = Static($ToolCallTask);
+  export const $Class = $ToolCallTask;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

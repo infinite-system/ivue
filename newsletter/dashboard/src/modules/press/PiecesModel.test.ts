@@ -61,7 +61,7 @@ beforeEach(() => {
 function make() {
   const model = new PiecesModel.Class();
   // the router is a memory history in node; opening records the id
-  Object.defineProperty(model, '$app', { value: { openPiece: (id: number) => opened.push(id), reportFailure() {} } });
+  Object.defineProperty(model, 'app', { value: { openPiece: (id: number) => opened.push(id), reportFailure() {} } });
   return model;
 }
 

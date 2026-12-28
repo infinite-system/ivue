@@ -18,7 +18,6 @@ import {
   definePropTypes,
   propsWithDefaults,
 } from '../../../props';
-import { Static } from '../../../Static';
 import { Field } from '../Field';
 import { ServerApi } from '../server/ServerApi';
 
@@ -660,7 +659,7 @@ export class $MediaField extends Field.$Class {
 export namespace MediaField {
   /* Identity */
 
-  export const $Class = Static($MediaField); // anchor — children `extends` this
+  export const $Class = $MediaField; // anchor — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance;
 

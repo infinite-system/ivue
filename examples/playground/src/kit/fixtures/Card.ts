@@ -1,9 +1,8 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { nestedProps } from '../../nestedProps';
-import { Static } from '../../Static';
 import { Kit } from '../Kit';
 import { KitContainer } from '../KitContainer';
 import { Code } from './Code';
@@ -14,11 +13,11 @@ import FrameView from './Card.Frame.vue';
 
 // A model that composes: its kit names the sections of its view and the
 // one leaf role with a class. The views import this module and this module
-// imports the views; the lazy `$kit` getter is what makes the cycle
+// imports the views; the lazy `kit` getter is what makes the cycle
 // harmless — nobody reads the other side at module init.
 class $Card extends KitContainer.$Class<Card.Roles> {
-  /** cached once per receiver class by Static(): `Card.$kit` and `FancyCard.$kit` are different objects */
-  static override get $kit(): Card.Roles {
+  /** kept once for each class by `@cached`: `Card.kit` and `FancyCard.kit` are different objects */
+  @cached static override get kit(): Card.Roles {
     return {
       Header: { view: CardHeaderView },
       Body: { view: CardBodyView },
@@ -83,7 +82,7 @@ export namespace Card {
   export type Roles = Kit.Of<'Header' | 'Body' | 'Frame', $Card> & {
     Code: Kit.Entry<$Card, undefined, typeof Code>;
   };
-  export const $Class = Static($Card);
+  export const $Class = $Card;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

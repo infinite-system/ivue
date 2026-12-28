@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { Kit } from '../../../../../kit/Kit';
 import { KitContainer } from '../../../../../kit/KitContainer';
 import { ToolCallCodeBlock } from './ToolCall.CodeBlock';
@@ -15,7 +14,7 @@ import type { ToolCall } from './ToolCall';
 // deciding its own presence. The list hands a section its data and the
 // card's cap; the section owns what its leaves read.
 class $ToolCallSection extends KitContainer.$Class<ToolCallSection.Roles> {
-  static override get $kit(): ToolCallSection.Roles {
+  @cached static override get kit(): ToolCallSection.Roles {
     return {
       Title: { view: ToolCallSectionTitleView },
       Block: { view: ToolCallCodeBlockView, namespace: ToolCallCodeBlock, bind: this.bindBlock },
@@ -105,7 +104,7 @@ class $ToolCallSection extends KitContainer.$Class<ToolCallSection.Roles> {
 }
 
 export namespace ToolCallSection {
-  export const $Class = Static($ToolCallSection);
+  export const $Class = $ToolCallSection;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

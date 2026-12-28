@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Projection } from '../../../../src/modules/press/Projection';
 
 // What the dashboard says about a kind: its label, its platform, which
@@ -152,6 +151,6 @@ class $PressKinds {
 }
 
 export namespace PressKinds {
-  export const $Class = Static($PressKinds);
+  export const $Class = $PressKinds;
   export let Class = $Class;
 }

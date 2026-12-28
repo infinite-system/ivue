@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // invariant: at most one email per (subscriber, post), ever — the D1
 // `sends` table IS the invariant. Every sender (cron drip, /broadcast,
@@ -122,7 +121,7 @@ class $Ledger {
 }
 
 export namespace Ledger {
-  export const $Class = Static($Ledger);
+  export const $Class = $Ledger;
   export let Class = $Class;
 
   export interface SendRow {

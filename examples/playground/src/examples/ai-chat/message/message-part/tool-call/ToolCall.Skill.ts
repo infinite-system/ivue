@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { ToolCall } from './ToolCall';
 import ToolCallSkillCaptionView from './ToolCall.Skill.Caption.vue';
 
@@ -7,8 +6,8 @@ import ToolCallSkillCaptionView from './ToolCall.Skill.Caption.vue';
 // the skill's instructions, folded as markdown.
 class $ToolCallSkill extends ToolCall.$Class {
   /** this card's caption has its own line; every other role is the base's */
-  static override get $kit(): ToolCall.Roles {
-    return { ...super.$kit, Caption: { view: ToolCallSkillCaptionView } };
+  @cached static override get kit(): ToolCall.Roles {
+    return { ...super.kit, Caption: { view: ToolCallSkillCaptionView } };
   }
 
   get skill(): string {
@@ -46,7 +45,7 @@ class $ToolCallSkill extends ToolCall.$Class {
 }
 
 export namespace ToolCallSkill {
-  export const $Class = Static($ToolCallSkill);
+  export const $Class = $ToolCallSkill;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

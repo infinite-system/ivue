@@ -1,6 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
+import { cached, Reactive } from '../../../ivue';
 import { Kit } from '../../../kit/Kit';
 import { KitContainer } from '../../../kit/KitContainer';
 import SidebarFilesRowView from './Sidebar.Files.Row.vue';
@@ -19,7 +18,7 @@ import type { SessionLog } from '../SessionLog';
 // thread to its message. The index button opens the index on the file.
 class $SidebarFiles extends KitContainer.$Class<SidebarFiles.Roles, SidebarFiles.Row> {
   /** the roles the panel composes: its scroller over files and their open records, and the row each renders as */
-  static override get $kit(): SidebarFiles.Roles {
+  @cached static override get kit(): SidebarFiles.Roles {
     return {
       Scroller: { view: VirtualScrollerView, namespace: VirtualScroller },
       Row: { view: SidebarFilesRowView, bind: this.bindRow }
@@ -404,7 +403,7 @@ export namespace SidebarFiles {
     Scroller: Kit.Entry<$SidebarFiles, undefined, typeof VirtualScroller>;
     Row: Kit.Entry<$SidebarFiles, Row>;
   };
-  export const $Class = Static($SidebarFiles);
+  export const $Class = $SidebarFiles;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

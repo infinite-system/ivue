@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { Kit } from '../../../../../kit/Kit';
 import { KitContainer } from '../../../../../kit/KitContainer';
 import { ToolCallSection } from './ToolCall.Section';
@@ -11,7 +10,7 @@ import type { ToolCall } from './ToolCall';
 // seam's item and the card's cap. The card hands the list its sections and
 // whether it is open; the list owns what identifies a section.
 class $ToolCallSections extends KitContainer.$Class<ToolCallSections.Roles, ToolCall.Section> {
-  static override get $kit(): ToolCallSections.Roles {
+  @cached static override get kit(): ToolCallSections.Roles {
     return {
       Section: { view: ToolCallSectionView, namespace: ToolCallSection, bind: this.bindSection }
     };
@@ -52,7 +51,7 @@ class $ToolCallSections extends KitContainer.$Class<ToolCallSections.Roles, Tool
 }
 
 export namespace ToolCallSections {
-  export const $Class = Static($ToolCallSections);
+  export const $Class = $ToolCallSections;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

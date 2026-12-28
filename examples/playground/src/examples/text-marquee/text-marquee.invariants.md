@@ -9,7 +9,7 @@ Two kinds of records, and the split is load-bearing: reality-based invariants ar
 The records below are gears. This section is the mechanism they form.
 
 STUDY ALSO: [Testing ivue Classes](../../../../../docs_v2/guide/testing.md) —
-where the chunker stands as the example of a pure Static class whose
+where the chunker stands as the example of a class of statics alone whose
 whole spec is a function of its arguments.
 
 ### A book glides as one line by composition

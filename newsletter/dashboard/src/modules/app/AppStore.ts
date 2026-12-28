@@ -1,5 +1,4 @@
 import { cached, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 import { ref } from 'vue';
 import { Api } from '../platform/Api';
 import { AppRouter } from './AppRouter';
@@ -16,17 +15,17 @@ class $AppStore {
   // the app exists, and cached on the receiver. It constructs through the
   // namespace slot, so a test double swapped into `Class` is what gets
   // built — the store has one receiver, the slot, so nothing forks.
-  protected static get $shared(): AppStore.Instance {
+  @cached protected static get shared(): AppStore.Instance {
     return new AppStore.Class();
   }
 
   static use(): AppStore.Instance {
-    return this.$shared;
+    return this.shared;
   }
 
   // the router — resolved and cached on first touch
   @cached protected get router() {
-    return AppRouter.Class.$router;
+    return AppRouter.Class.router;
   }
 
   get DOMAINS(): { name: AppStore.DomainName; label: string; home: AppStore.ViewName }[] {
@@ -265,7 +264,7 @@ class $AppStore {
 }
 
 export namespace AppStore {
-  export const $Class = Static($AppStore); // anchor — it declares statics
+  export const $Class = $AppStore; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — use() does the one `new`
   export type Instance = typeof Class.Instance;
 

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { Posts } from '../content/Posts';
 import { Expression } from './Expression';
@@ -210,7 +209,7 @@ class $Piece {
 }
 
 export namespace Piece {
-  export const $Class = Static($Piece);
+  export const $Class = $Piece;
   export let Class = $Class;
 
   export interface Link {

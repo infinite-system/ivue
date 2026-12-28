@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { Security } from '../platform/Security';
 
@@ -370,7 +369,7 @@ class $Comments {
 }
 
 export namespace Comments {
-  export const $Class = Static($Comments);
+  export const $Class = $Comments;
   export let Class = $Class;
 
   export interface PublicComment {

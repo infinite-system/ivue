@@ -8,7 +8,6 @@ import {
   type ShallowUnwrapRef
 } from 'vue';
 import { cached, Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import VirtualScrollerView from '../virtual-scroller/VirtualScroller.vue';
 import { Kit } from '../../kit/Kit';
@@ -40,8 +39,8 @@ import { Markdown } from './Markdown';
 // bottom stays pinned only while the reader is there. One clock times
 // every wait.
 class $Chat extends KitContainer.$Class<Chat.Roles> {
-  /** the roles the thread composes — the scroller, a row, the composer, the index — built once per class by Static() */
-  static override get $kit(): Chat.Roles {
+  /** the roles the thread composes — the scroller, a row, the composer, the index — built once per class by `@cached` */
+  @cached static override get kit(): Chat.Roles {
     return {
       Stats: { view: ChatStatsView },
       Scroller: { view: VirtualScrollerView, namespace: VirtualScroller },
@@ -1073,7 +1072,7 @@ class $Chat extends KitContainer.$Class<Chat.Roles> {
 }
 
 export namespace Chat {
-  export const $Class = Static($Chat);
+  export const $Class = $Chat;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Model = InstanceType<typeof Class>;

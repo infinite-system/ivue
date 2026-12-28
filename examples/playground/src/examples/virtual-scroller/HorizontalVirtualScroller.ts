@@ -1,7 +1,6 @@
 import type { ShallowUnwrapRef } from 'vue';
 
 import { Reactive, type ReactiveInstance } from '../../ivue';
-import { Static } from '../../Static';
 import { VirtualScroller } from './VirtualScroller';
 import type { VirtualScrollerSelection } from './VirtualScrollerSelection';
 
@@ -106,7 +105,7 @@ class $HorizontalVirtualScroller<
 export namespace HorizontalVirtualScroller {
   /* Identity */
 
-  export const $Class = Static($HorizontalVirtualScroller); // anchor — it overrides a static
+  export const $Class = $HorizontalVirtualScroller; // anchor — it overrides a static
   export let Class = Reactive(
     $HorizontalVirtualScroller
   ) as unknown as typeof $HorizontalVirtualScroller;

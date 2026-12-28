@@ -1,5 +1,4 @@
 import { cached, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 import { Notify } from 'quasar';
 import { ref, shallowRef, watch } from 'vue';
 import { Api } from '../platform/Api';
@@ -903,7 +902,7 @@ class $ExpressionModel {
 }
 
 export namespace ExpressionModel {
-  export const $Class = Static($ExpressionModel); // anchor — it declares statics
+  export const $Class = $ExpressionModel; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

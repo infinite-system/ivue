@@ -26,7 +26,6 @@
 // inert and the native selection paints as before.
 import { ref, shallowRef } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import type { VirtualScrollerSelection } from './VirtualScrollerSelection';
 
 class $VirtualScrollerSelectionTouch {
@@ -680,7 +679,7 @@ class $VirtualScrollerSelectionTouch {
 }
 
 export namespace VirtualScrollerSelectionTouch {
-  export const $Class = Static($VirtualScrollerSelectionTouch); // anchor — it declares statics
+  export const $Class = $VirtualScrollerSelectionTouch; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the selection hosts one
   export type Instance = typeof Class.Instance;
 

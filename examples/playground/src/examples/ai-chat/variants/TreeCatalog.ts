@@ -1,4 +1,3 @@
-import { Static } from '../../../Static';
 
 // The trees a reader can pick, as data the settings panel can show: an id,
 // a label, a hint, and the patch as the reader would write it. The
@@ -71,7 +70,7 @@ class $TreeCatalog {
 }
 
 export namespace TreeCatalog {
-  export const $Class = Static($TreeCatalog);
+  export const $Class = $TreeCatalog;
   export let Class = $Class;
 
   export interface Entry {

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Response construction for every endpoint — one place decides headers,
 // CORS reach, and error shape.
@@ -55,6 +54,6 @@ class $Http {
 }
 
 export namespace Http {
-  export const $Class = Static($Http);
+  export const $Class = $Http;
   export let Class = $Class;
 }

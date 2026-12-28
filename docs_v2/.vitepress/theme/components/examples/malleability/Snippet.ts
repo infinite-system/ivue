@@ -1,13 +1,12 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { ref } from 'vue';
-import { Reactive } from '../../../../../../lib/Reactive';
+import { cached, Reactive } from '../../../../../../lib/Reactive';
 import {
   definePropTypes,
   propsWithDefaults,
   type ExtractPropDefaultTypes,
 } from '../../../../../../lib/props';
 import { nestedProps } from '../../../../../../lib/nestedProps';
-import { Static } from '../../../../../../lib/Static';
 import { Kit } from '@kit/Kit';
 import { Code } from './Code';
 import CodeView from './Code.vue';
@@ -19,7 +18,7 @@ import SnippetFootView from './SnippetFoot.vue';
 // the code block is a role with a class of its own. The card reads the
 // Code entry's theme so its sections can match the block they frame.
 class $Snippet {
-  static get $kit() {
+  @cached static get kit() {
     return {
       Head: { view: SnippetHeadView },
       Foot: { view: SnippetFootView },
@@ -53,9 +52,9 @@ class $Snippet {
     return this.constructor as typeof $Snippet;
   }
 
-  /** the kit is the class's; a subclass with its own `$kit` swaps the subtree */
+  /** the kit is the class's; a subclass with its own `kit` swaps the subtree */
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get copied() {
@@ -137,7 +136,7 @@ class $Snippet {
 }
 
 export namespace Snippet {
-  export const $Class = Static($Snippet);
+  export const $Class = $Snippet;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

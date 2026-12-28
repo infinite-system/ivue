@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 
 /**
  * Configuration + PURE cell logic for the formula grid — a static
@@ -165,7 +164,7 @@ class $FormulaLogic {
 }
 
 export namespace FormulaLogic {
-  export const $Class = Static($FormulaLogic); // anchor — statics live here
+  export const $Class = $FormulaLogic; // anchor — statics live here
   export let Class = $Class; // selection — a variant grid swaps this
 
   /** A value a cell can resolve to. `FormulaError` is detected structurally. */

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Quasar's brand, set from the dashboard's own tokens (styles.css) so a
 // QBtn and a .primary button read as one system. Dark is forced: the
@@ -29,6 +28,6 @@ class $QuasarTheme {
 }
 
 export namespace QuasarTheme {
-  export const $Class = Static($QuasarTheme);
+  export const $Class = $QuasarTheme;
   export let Class = $Class;
 }

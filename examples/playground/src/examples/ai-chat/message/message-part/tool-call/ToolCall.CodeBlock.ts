@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
 import type { Kit } from '../../../../../kit/Kit';
 import { Highlighter } from '../../../Highlighter';
 import { Icons } from '../../../Icons';
@@ -160,7 +159,7 @@ class $ToolCallCodeBlock {
 }
 
 export namespace ToolCallCodeBlock {
-  export const $Class = Static($ToolCallCodeBlock);
+  export const $Class = $ToolCallCodeBlock;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

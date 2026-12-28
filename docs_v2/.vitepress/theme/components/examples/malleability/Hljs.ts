@@ -3,7 +3,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import javascript from 'highlight.js/lib/languages/javascript';
 import xml from 'highlight.js/lib/languages/xml';
 import css from 'highlight.js/lib/languages/css';
-import { Static } from '../../../../../../lib/Static';
+import { cached } from '../../../../../../lib/cached';
 import { Shiki } from './Shiki';
 
 // A second colour engine: highlight.js, which classes tokens instead of
@@ -19,7 +19,7 @@ class $Hljs {
   };
 
   /** the registered engine, once */
-  protected static get $engine(): typeof hljs {
+  @cached protected static get engine(): typeof hljs {
     hljs.registerLanguage('typescript', typescript);
     hljs.registerLanguage('javascript', javascript);
     hljs.registerLanguage('xml', xml);
@@ -31,7 +31,7 @@ class $Hljs {
     const language = this.LANGUAGES[lang];
     if (!language) return Shiki.Class.plain(code);
     try {
-      const { value } = this.$engine.highlight(code, { language, ignoreIllegals: true });
+      const { value } = this.engine.highlight(code, { language, ignoreIllegals: true });
       return `<pre class="code-pre hljs" data-theme="${theme}"><code>${value}</code></pre>`;
     } catch {
       return Shiki.Class.plain(code);
@@ -40,6 +40,6 @@ class $Hljs {
 }
 
 export namespace Hljs {
-  export const $Class = Static($Hljs);
+  export const $Class = $Hljs;
   export let Class = $Class;
 }

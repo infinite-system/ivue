@@ -39,7 +39,7 @@ carry the SAME line.
 
 - `npx vitest run --coverage` → all tests pass, 100% on every metric.
 - `npm run build` → `gzip -c dist/index.es.js | wc -c` still rounds to
-  the advertised 1.1 kB (≤ ~1,149 B).
+  the advertised 1 kB (≤ 1,024 B, which the build holds).
 - Vendored engine synced: `diff lib/Reactive.ts examples/playground/src/ivue.ts`
   is empty.
 - If docs changed since the last release: `npm run build:docs` passes.

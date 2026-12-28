@@ -63,7 +63,8 @@ describe('Composer', () => {
     expect(composer.placeholder).toContain('streaming');
     await composer.send();
     expect(send).toHaveBeenCalledTimes(1);
-    const stop = vi.spyOn(chat, 'stopStreaming');
+    const stop = vi.fn();
+    chat.stopStreaming = stop;
     composer.stop();
     expect(stop).toHaveBeenCalled();
     chat.streaming.value = null;

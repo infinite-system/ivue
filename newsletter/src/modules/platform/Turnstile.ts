@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Cloudflare Turnstile verification for the public subscribe form.
 // Fails closed: any transport error, malformed token, or hostname/action
@@ -85,6 +84,6 @@ class $Turnstile {
 }
 
 export namespace Turnstile {
-  export const $Class = Static($Turnstile);
+  export const $Class = $Turnstile;
   export let Class = $Class;
 }

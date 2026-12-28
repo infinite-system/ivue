@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { XPoster } from '../socials/XPoster';
 import { Tweets } from '../socials/Tweets';
@@ -651,7 +650,7 @@ class $Expression {
 }
 
 export namespace Expression {
-  export const $Class = Static($Expression);
+  export const $Class = $Expression;
   export let Class = $Class;
 
   export type Mode = 'derived' | 'authored';

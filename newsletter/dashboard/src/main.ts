@@ -14,5 +14,5 @@ createApp(App)
     iconSet,
     config: QuasarTheme.Class.CONFIG,
   })
-  .use(AppRouter.Class.$router)
+  .use(AppRouter.Class.router)
   .mount('#app');

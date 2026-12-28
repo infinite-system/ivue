@@ -1,5 +1,4 @@
 import { cached, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 import { Notify } from 'quasar';
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { Api } from '../platform/Api';
@@ -354,7 +353,7 @@ class $PieceModel {
 }
 
 export namespace PieceModel {
-  export const $Class = Static($PieceModel); // anchor — it declares statics
+  export const $Class = $PieceModel; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

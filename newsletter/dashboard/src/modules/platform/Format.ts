@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Presentation formatting — unix seconds and counts, one way everywhere.
 class $Format {
@@ -46,6 +45,6 @@ class $Format {
 }
 
 export namespace Format {
-  export const $Class = Static($Format);
+  export const $Class = $Format;
   export let Class = $Class;
 }

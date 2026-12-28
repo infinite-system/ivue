@@ -1,6 +1,5 @@
 import { ref, shallowRef } from 'vue';
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import { ChatApi } from './ChatApi';
 import type { Chat } from './Chat';
 import type { Kit } from '../../kit/Kit';
@@ -17,8 +16,8 @@ import type { SessionLog } from './SessionLog';
 // network), and a send that hands the thread one request. Enter sends,
 // Shift+Enter breaks a line.
 class $Composer extends KitContainer.$Class<Composer.Roles> {
-  /** the roles the composer composes — the model picker; built once per class by Static() */
-  static override get $kit(): Composer.Roles {
+  /** the roles the composer composes — the model picker; built once per class by `@cached` */
+  @cached static override get kit(): Composer.Roles {
     return {
       Picker: { view: ChatModelPickerView, namespace: ModelPicker },
       Menu: { view: ComposerMenuView }
@@ -274,7 +273,7 @@ export namespace Composer {
     kit: Kit.Entry;
     model: Instance;
   }
-  export const $Class = Static($Composer);
+  export const $Class = $Composer;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   // raw-instance type — the picker holds and reads its composer; the raw class, so the kit that names the picker does not cycle

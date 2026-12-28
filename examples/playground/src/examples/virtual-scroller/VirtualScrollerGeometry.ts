@@ -34,7 +34,6 @@
 // array and an assumed size.
 import { ref, toRaw, type Ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 class $VirtualScrollerGeometry {
   /** measured rows the estimate calibrates on — the first screen's worth, so it lands before a gesture */
@@ -346,7 +345,7 @@ class $VirtualScrollerGeometry {
 }
 
 export namespace VirtualScrollerGeometry {
-  export const $Class = Static($VirtualScrollerGeometry); // anchor — it declares statics
+  export const $Class = $VirtualScrollerGeometry; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the scroller hosts one
   export type Instance = typeof Class.Instance;
 

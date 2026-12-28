@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { Kit } from '../../../../../kit/Kit';
 import { KitContainer } from '../../../../../kit/KitContainer';
 import { Icons } from '../../../Icons';
@@ -27,7 +26,7 @@ class $ToolCall extends KitContainer.$Class<ToolCall.Roles> {
   /** the card's sections in the order they render: the collapsed line, then what an expanded card
    *  shows — a caption, the code blocks as a list of their own, a nested thread, the foot; each leaf
    *  past the header decides its own presence, which is the expansion */
-  static override get $kit(): ToolCall.Roles {
+  @cached static override get kit(): ToolCall.Roles {
     return {
       Header: { view: ToolCallHeaderView },
       Caption: { view: ToolCallCaptionView },
@@ -359,7 +358,7 @@ export namespace ToolCall {
     kit: Kit.Entry;
     model: Instance;
   }
-  export const $Class = Static($ToolCall);
+  export const $Class = $ToolCall;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

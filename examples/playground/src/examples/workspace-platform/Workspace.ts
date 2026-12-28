@@ -1,6 +1,5 @@
 import { ref, shallowRef } from 'vue';
-import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
+import { cached, Reactive } from '../../ivue';
 import { Member } from './Member';
 import { Project } from './Project';
 import { Task } from './Task';
@@ -16,13 +15,13 @@ import {
 class $Workspace {
   /** The app-wide workspace singleton — a `$`-static: constructed on
    *  first use through the namespace slot, after the app exists. */
-  protected static get $shared(): Workspace.Model {
+  @cached protected static get shared(): Workspace.Model {
     return new Workspace.Class();
   }
 
   /** The app-wide workspace singleton, created on first use. */
   static use(): Workspace.Model {
-    return this.$shared;
+    return this.shared;
   }
 
   protected static dateAtOffset(offset: number) {
@@ -307,7 +306,7 @@ class $Workspace {
 }
 
 export namespace Workspace {
-  export const $Class = Static($Workspace); // anchor — it declares statics
+  export const $Class = $Workspace; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>;
   export type Instance = typeof Class.Instance;

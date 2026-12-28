@@ -1,6 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
+import { cached, Reactive } from '../../../ivue';
 import { Icons } from '../Icons';
 import { Kit } from '../../../kit/Kit';
 import type { Chat } from '../Chat';
@@ -16,7 +15,7 @@ import SidebarSettingsView from './Sidebar.Settings.vue';
 // session touched, the settings. The panel resizes by its grip and
 // collapses back to the rail. Each tab is a role of this kit.
 class $Sidebar {
-  static get $kit(): Sidebar.Roles {
+  @cached static get kit(): Sidebar.Roles {
     return {
       Index: { view: ChatIndexView, namespace: Index },
       Files: { view: SidebarFilesView, namespace: SidebarFiles },
@@ -40,7 +39,7 @@ class $Sidebar {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get chat(): Chat.Model {
@@ -131,7 +130,7 @@ export namespace Sidebar {
     Files: Kit.Entry<$Sidebar, undefined, typeof SidebarFiles>;
     Settings: Kit.Entry<$Sidebar, undefined, typeof SidebarSettings>;
   };
-  export const $Class = Static($Sidebar);
+  export const $Class = $Sidebar;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

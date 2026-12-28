@@ -9,7 +9,7 @@ Goal: Turn any text into whitespace-safe chunks a virtual scroller can treat as 
 Impossible if true: A chunk boundary inside a word.
 
 === GENERATOR-DESCRIBED ===
-The chunker is a pure Static class: every spec is a function of its
+The chunker is a class of statics alone: every spec is a function of its
 arguments. jsdom ships no canvas, so the two measurement paths are
 both proven — the fallback against the real jsdom, the exact path
 against a stubbed 2d context whose measureText is eight px a character.

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { LocalTime } from '../platform/LocalTime';
 import { Security } from '../platform/Security';
@@ -357,6 +356,6 @@ class $PublicApi {
 }
 
 export namespace PublicApi {
-  export const $Class = Static($PublicApi);
+  export const $Class = $PublicApi;
   export let Class = $Class;
 }

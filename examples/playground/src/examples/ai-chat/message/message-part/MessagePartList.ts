@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
+import { cached, Reactive } from '../../../../ivue';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import { MessagePartText } from './MessagePart.Text';
@@ -25,8 +24,8 @@ import type { SessionLog } from '../../SessionLog';
 class $MessagePartList extends KitContainer.$Class<MessagePartList.Roles, SessionLog.Part> {
   /** a role per part kind, each naming the one bind they share; `Roles` types the entries loosely on
    *  purpose — each part class declares `part` as its own kind while the seam's item is the union
-   *  `roleOf` narrows at runtime; built once per class by Static() */
-  static override get $kit(): MessagePartList.Roles {
+   *  `roleOf` narrows at runtime; built once per class by `@cached` */
+  @cached static override get kit(): MessagePartList.Roles {
     return {
       Text: { view: MessagePartTextView, namespace: MessagePartText, bind: this.bindPart },
       Thinking: {
@@ -112,7 +111,7 @@ class $MessagePartList extends KitContainer.$Class<MessagePartList.Roles, Sessio
 }
 
 export namespace MessagePartList {
-  export const $Class = Static($MessagePartList);
+  export const $Class = $MessagePartList;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

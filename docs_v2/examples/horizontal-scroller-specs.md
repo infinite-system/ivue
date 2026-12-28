@@ -14,7 +14,7 @@ import LazyCodeGroup from '../.vitepress/theme/components/LazyCodeGroup.vue'
 
 The source is on the [horizontal scroller](/examples/horizontal-scroller)
 page. The strip's spec asserts every seam names the x axis; the marquee's
-two specs prove the chunker as a pure Static class and the marquee as
+two specs prove the chunker as a class of statics alone and the marquee as
 composition, against the marquee's own contract. The scroller's records,
 which the strip inherits by construction, are on
 [Virtual Scroller: Specs & Contract](/examples/virtual-scroller-specs); the

@@ -2,11 +2,11 @@
 // (the derive path — once per kit at load). ns per op, warm loop, median of five runs.
 // Run from the repo root: npx vite-node examples/playground/src/kit/Kit.bench.js
 import { Kit } from './Kit';
-import { Static } from '../Static';
+import { cached } from '../cached';
 
 // a base the shape of the chat's message row: eight roles, six ordered, a bound list role
 class $Row {
-  static get $kit() {
+  @cached static get kit() {
     return {
       Gutter: { view: 'div' },
       Head: { view: 'header' },
@@ -20,9 +20,9 @@ class $Row {
     };
   }
 }
-const Row = { $Class: Static($Row), Class: Static($Row) };
+const Row = { $Class: $Row, Class: $Row };
 const model = { chat: {}, cap: 3 };
-const kit = Row.$Class.$kit;
+const kit = Row.$Class.kit;
 const Layered = Kit.Class.derive(
   Kit.Class.derive(Row, { Text: { bind: ({ inherited }) => ({ ...inherited(), cap: 1 }) } }),
   { Text: { bind: ({ inherited, key }) => ({ ...inherited(), lang: `k${key}` }) } }
@@ -53,8 +53,8 @@ const { seam } = Kit.Class;
 let sink = 0;
 median('seam — unbound role', 1_000_000, (index) => { sink += seam(model, kit.Head, undefined, index).kit ? 1 : 0; });
 median('seam — bound role, one layer', 1_000_000, (index) => { sink += seam(model, kit.Text, 'abc', index).part ? 1 : 0; });
-median('seam — bound role, two layers', 1_000_000, (index) => { sink += seam(model, Layered.$Class.$kit.Text, 'abc', index).lang ? 1 : 0; });
+median('seam — bound role, two layers', 1_000_000, (index) => { sink += seam(model, Layered.$Class.kit.Text, 'abc', index).lang ? 1 : 0; });
 median('order — clean, three relations', 100_000, () => { sink += order(kit.order, cleanOrder).length; });
 median('order — cycle refused', 100_000, () => { try { order(kit.order, cycleOrder); } catch { sink++; } });
-median('derive — 3 entries + 1 relation, 8 roles', 20_000, () => { sink += Kit.Class.derive(Row, patch).$Class.$kit.order.length; });
+median('derive — 3 entries + 1 relation, 8 roles', 20_000, () => { sink += Kit.Class.derive(Row, patch).$Class.kit.order.length; });
 console.log(`(sink ${sink})`);

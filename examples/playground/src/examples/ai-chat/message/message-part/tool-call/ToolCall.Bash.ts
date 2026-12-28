@@ -1,5 +1,4 @@
 import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
 import { ToolCall } from './ToolCall';
 
 // A shell call: the command as a shell block, stdout and stderr as
@@ -146,7 +145,7 @@ class $ToolCallBash extends ToolCall.$Class {
 }
 
 export namespace ToolCallBash {
-  export const $Class = Static($ToolCallBash);
+  export const $Class = $ToolCallBash;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

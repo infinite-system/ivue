@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import { ToolCall } from './ToolCall';
 import ToolCallWebFetchCaptionView from './ToolCall.WebFetch.Caption.vue';
 
@@ -7,8 +6,8 @@ import ToolCallWebFetchCaptionView from './ToolCall.WebFetch.Caption.vue';
 // tool recorded, and what came back.
 class $ToolCallWebFetch extends ToolCall.$Class {
   /** this card's caption has its own line; every other role is the base's */
-  static override get $kit(): ToolCall.Roles {
-    return { ...super.$kit, Caption: { view: ToolCallWebFetchCaptionView } };
+  @cached static override get kit(): ToolCall.Roles {
+    return { ...super.kit, Caption: { view: ToolCallWebFetchCaptionView } };
   }
 
   get url(): string {
@@ -52,7 +51,7 @@ class $ToolCallWebFetch extends ToolCall.$Class {
 }
 
 export namespace ToolCallWebFetch {
-  export const $Class = Static($ToolCallWebFetch);
+  export const $Class = $ToolCallWebFetch;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

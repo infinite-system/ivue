@@ -26,7 +26,6 @@ import {
   definePropTypes,
   propsWithDefaults,
 } from '../../../props';
-import { Static } from '../../../Static';
 import { ServerApi } from '../server/ServerApi';
 import { Field } from '../Field';
 
@@ -922,7 +921,7 @@ class $ChooseField extends Field.$Class {
 export namespace ChooseField {
   /* Identity */
 
-  export const $Class = Static($ChooseField); // anchor — children `extends` this
+  export const $Class = $ChooseField; // anchor — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

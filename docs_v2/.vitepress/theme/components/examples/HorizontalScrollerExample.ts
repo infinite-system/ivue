@@ -1,7 +1,6 @@
 import { ref, shallowRef } from 'vue';
 import type { VirtualScroller } from '../../../../../examples/playground/src/examples/virtual-scroller/VirtualScroller';
 import { Reactive } from '../../../../../lib/Reactive';
-import { Static } from '../../../../../lib/Static';
 import type { HorizontalVirtualScroller } from '../../../../../examples/playground/src/examples/virtual-scroller/HorizontalVirtualScroller';
 
 /**
@@ -125,7 +124,7 @@ class $HorizontalScrollerExample {
 export namespace HorizontalScrollerExample {
   /* Identity */
 
-  export const $Class = Static($HorizontalScrollerExample); // anchor — it declares statics; children `extends` this
+  export const $Class = $HorizontalScrollerExample; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

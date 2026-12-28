@@ -12,7 +12,7 @@ relatedPosts: [computed-is-a-cache, discovered-not-invented, introducing-ivue]
 > primitive is the tracked read. It flows through plain functions without
 > creating another reactive node.
 
-ivue is a 1.1 kB class layer over that engine. It changes the _authoring
+ivue is a 1 kB class layer over that engine. It changes the _authoring
 geometry_. The cheapest mode becomes the default instead of the
 exception.
 
@@ -133,7 +133,7 @@ Others arrived at the same place:
   decade ago.
 
 ivue's contribution is expressing that invariant _inside Vue's own engine_.
-Zero patches, standard `ref()`/`computed()`/`watch` underneath, 1.1 kB of
+Zero patches, standard `ref()`/`computed()`/`watch` underneath, 1 kB of
 glue. React stays outside this. It has no tracked reads for a getter to flow
 through.
 

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Wall-clock arithmetic in a subscriber's own timezone, built on Intl
 // (the only DST-correct way to do this without a tz database of our
@@ -71,6 +70,6 @@ class $LocalTime {
 }
 
 export namespace LocalTime {
-  export const $Class = Static($LocalTime);
+  export const $Class = $LocalTime;
   export let Class = $Class;
 }

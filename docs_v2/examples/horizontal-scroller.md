@@ -104,7 +104,7 @@ then the base machinery they inherit, exactly as running above:
 />
 
 The strip's spec asserts every seam names the x axis; the marquee's two
-specs prove the chunker as a pure Static class and the marquee as
+specs prove the chunker as a class of statics alone and the marquee as
 composition. They are on their own page —
 [Horizontal Scroller: Specs & Contract](/examples/horizontal-scroller-specs) —
 and the method is on [Testing & Invariants](/guide/testing).

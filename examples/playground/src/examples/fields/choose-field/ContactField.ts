@@ -7,7 +7,6 @@ import {
   definePropTypes,
   propsWithDefaults,
 } from '../../../props';
-import { Static } from '../../../Static';
 import { ChooseField } from './ChooseField';
 
 /**
@@ -132,7 +131,7 @@ class $ContactField extends ChooseField.$Class {
 export namespace ContactField {
   /* Identity */
 
-  export const $Class = Static($ContactField); // anchor — children `extends` this
+  export const $Class = $ContactField; // anchor — children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

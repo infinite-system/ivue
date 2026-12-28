@@ -7,7 +7,6 @@ import { ref, watch, type PropType } from 'vue';
 import { useData, useRoute, withBase } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
 import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
-import { Static } from '../../../../lib/Static';
 import { data as posts } from '../../../blog/blog-lite.data.mjs';
 
 class $RelatedPosts {
@@ -133,7 +132,7 @@ class $RelatedPosts {
 }
 
 export namespace RelatedPosts {
-  export const $Class = Static($RelatedPosts); // anchor — it declares statics; children `extends` this
+  export const $Class = $RelatedPosts; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

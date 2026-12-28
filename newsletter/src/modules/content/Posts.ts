@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // The post catalog. Email CONTENT is rendered at SITE build time
 // (docs_v2/scripts/blog-email-renderer.mjs) and rides blog-index.json —
@@ -48,7 +47,7 @@ class $Posts {
 }
 
 export namespace Posts {
-  export const $Class = Static($Posts);
+  export const $Class = $Posts;
   export let Class = $Class;
 
   export interface Post {

@@ -1,5 +1,4 @@
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 // The chat's glyphs, one 24-grid stroke path each, so every icon draws
 // at the same weight and the rail, the composer and the index share the
@@ -36,7 +35,7 @@ class $Icons {
 }
 
 export namespace Icons {
-  export const $Class = Static($Icons);
+  export const $Class = $Icons;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Name = keyof typeof $Icons.PATHS;

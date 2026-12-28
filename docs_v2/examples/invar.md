@@ -12,7 +12,7 @@ scale: a complete terminal IDE — editor, file tree,
 workspace search, find/replace, git, tasks, terminals, LSP, and agent
 integration — built **entirely on ivue classes**, running under
 Bun in a terminal with no DOM and no Vue components.
-The same `Reactive()` and `Static()` that drive the browser examples on
+The same `Reactive()` that drives the browser examples on
 this site drive every keystroke of it; only the paint target changed.
 
 Invar is an **alpha, experimental project** — a proving ground for ivue
@@ -65,7 +65,7 @@ tests):
 source lines               107,670   across 412 files, 41 modules
 classes                        384   100% namespace-pattern conforming
 Reactive() classes              91
-Static() capability classes    211
+static capability classes    211
 invariant contracts             39   (~19,000 lines)
 value-import cycles              0   (Tarjan over the import graph)
 computed() calls                12   (memoization is opt-in)
@@ -88,7 +88,7 @@ patterns from this site's guides, applied at three orders of magnitude:
   384 classes, one export shape, cross-module references that resolve
   at first access.
 - **91 [`Reactive()`](/guide/standard) classes,
-  211 [`Static()` capability classes](/guide/static)** —
+  211 [static capability classes](/guide/static)** —
   file system, subprocesses, PTY file descriptors, and native library
   handles behind `$`-cached static getters.
 - **The [flyweight pattern](/guide/flyweight)** rendering

@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // One stored format, many renderings. A body is a markdown subset;
 // each kind declares what survives: plain-text platforms keep
@@ -261,7 +260,7 @@ class $Projection {
 }
 
 export namespace Projection {
-  export const $Class = Static($Projection);
+  export const $Class = $Projection;
   export let Class = $Class;
 
   export interface Source {

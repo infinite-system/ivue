@@ -12,7 +12,6 @@ the parts, the chat and the message, and every getter reads them.
 */
 import { describe, expect, it } from 'vitest';
 import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
 import type { Kit } from '../../../../kit/Kit';
 import type { MessagePart } from './MessagePart';
 import { MessagePartList } from './MessagePartList';
@@ -60,12 +59,12 @@ describe('the parts of a message are a compositor of their own', () => {
         return { ...super.bindPart(seam), dense: true };
       }
     }
-    const Dense = Reactive(Static($Dense));
+    const Dense = Reactive($Dense);
     const dense = new Dense({ parts: [textPart], chat, message });
     expect(dense.propsOf(textPart, 0)).toMatchObject({ part: textPart, dense: true });
     const base = new MessagePartList.Class({ parts: [textPart], chat, message });
     expect(base.propsOf(textPart, 0)).not.toHaveProperty('dense');
-    expect(Dense.$kit.Text.bind).not.toBe(MessagePartList.$Class.$kit.Text.bind);
+    expect(Dense.kit.Text.bind).not.toBe(MessagePartList.$Class.kit.Text.bind);
   });
 
   it("a key is a call id, a batch's first call, or the kind and place", () => {

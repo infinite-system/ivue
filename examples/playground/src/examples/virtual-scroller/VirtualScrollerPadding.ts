@@ -39,7 +39,6 @@
 // its own layout, every settle window while the content still crawls.
 import { ref } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 class $VirtualScrollerPadding {
   /* Knobs */
@@ -278,7 +277,7 @@ class $VirtualScrollerPadding {
 }
 
 export namespace VirtualScrollerPadding {
-  export const $Class = Static($VirtualScrollerPadding); // anchor — it declares statics
+  export const $Class = $VirtualScrollerPadding; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — the scroller hosts one
   export type Instance = typeof Class.Instance;
 

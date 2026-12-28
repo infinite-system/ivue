@@ -40,7 +40,7 @@ class $InteractiveBox extends Container.$Class {
 
   // Accessing the imported global state
   get globalTheme() {
-    return Container.Class.$theme;
+    return Container.Class.theme;
   }
 
   // --- Computed Inheritance & Overrides ---

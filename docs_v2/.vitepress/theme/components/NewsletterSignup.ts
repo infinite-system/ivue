@@ -10,7 +10,6 @@ import {
 import { useRoute } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
 import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
-import { Static } from '../../../../lib/Static';
 import { captureEvent } from '../analytics';
 import { loadTurnstileScript } from '../turnstile';
 
@@ -331,7 +330,7 @@ class $NewsletterSignup {
 }
 
 export namespace NewsletterSignup {
-  export const $Class = Static($NewsletterSignup); // anchor — it declares statics; children `extends` this
+  export const $Class = $NewsletterSignup; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   // the type of every unwrapping surface (defineExpose, reactive())
   export type Instance = typeof Class.Instance;

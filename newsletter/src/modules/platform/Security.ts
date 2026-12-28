@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Secret comparison and unsubscribe-link signing. Every credential check
 // in the Worker flows through the one timing-safe comparison here.
@@ -103,6 +102,6 @@ class $Security {
 }
 
 export namespace Security {
-  export const $Class = Static($Security);
+  export const $Class = $Security;
   export let Class = $Class;
 }

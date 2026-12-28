@@ -1,4 +1,4 @@
-import { Static } from 'ivue/extras';
+import { cached } from 'ivue';
 import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router';
 import type { RouteLocation, Router } from 'vue-router';
 
@@ -151,7 +151,7 @@ class $AppRouter {
 
   // built once per receiving class ($-cache), installed in main.ts;
   // memory history where no DOM exists (node tests, SSR)
-  static get $router(): Router {
+  @cached static get router(): Router {
     return createRouter({
       history:
         typeof window === 'undefined'
@@ -163,6 +163,6 @@ class $AppRouter {
 }
 
 export namespace AppRouter {
-  export const $Class = Static($AppRouter);
+  export const $Class = $AppRouter;
   export let Class = $Class;
 }

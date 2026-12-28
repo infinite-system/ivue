@@ -1,6 +1,5 @@
 import { computed, ref } from 'vue';
 import { cached, Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
 import { Kit } from '../../../kit/Kit';
 import { VirtualScroller } from '../../virtual-scroller/VirtualScroller';
 import VirtualScrollerView from '../../virtual-scroller/VirtualScroller.vue';
@@ -16,7 +15,7 @@ import { TreeCatalog } from '../variants/TreeCatalog';
 // Its sections are rows of its own scroller, like every list in the side.
 class $SidebarSettings {
   /** the one role the panel composes: its own scroller over the sections */
-  static get $kit(): SidebarSettings.Roles {
+  @cached static get kit(): SidebarSettings.Roles {
     return {
       Scroller: { view: VirtualScrollerView, namespace: VirtualScroller }
     };
@@ -62,7 +61,7 @@ class $SidebarSettings {
   }
 
   get kit() {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   get sections(): SidebarSettings.Section[] {
@@ -215,7 +214,7 @@ class $SidebarSettings {
 export namespace SidebarSettings {
   /** the roles this class composes — declared, so a view's props and this kit never name each other's inferred types */
   export type Roles = { Scroller: Kit.Entry<$SidebarSettings, undefined, typeof VirtualScroller> };
-  export const $Class = Static($SidebarSettings);
+  export const $Class = $SidebarSettings;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

@@ -8,7 +8,6 @@ import {
   type ExtractPropDefaultTypes,
 } from '../../../../../../lib/props';
 import { nestedProps } from '../../../../../../lib/nestedProps';
-import { Static } from '../../../../../../lib/Static';
 import type { Kit } from '@kit/Kit';
 import { Shiki } from './Shiki';
 
@@ -190,7 +189,7 @@ class $Code {
 }
 
 export namespace Code {
-  export const $Class = Static($Code);
+  export const $Class = $Code;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

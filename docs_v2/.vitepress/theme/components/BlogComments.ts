@@ -1,7 +1,6 @@
 import { nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 import { loadTurnstileScript } from '../turnstile';
 
 // Blog comments — served by the newsletter Worker, moderated in its
@@ -593,7 +592,7 @@ class $BlogComments {
 }
 
 export namespace BlogComments {
-  export const $Class = Static($BlogComments); // anchor — it declares statics
+  export const $Class = $BlogComments; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

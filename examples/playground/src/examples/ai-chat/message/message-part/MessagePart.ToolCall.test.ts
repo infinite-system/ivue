@@ -9,7 +9,7 @@ Impossible if true: a tool name reaches a renderer that branches on it
 $MessagePartToolCall is the part that picks a card: its kit is the map from a tool name to a card's entry, with two families by prefix and the generic fallback; a batch renders each call through it.
 */
 import { describe, expect, it } from 'vitest';
-import { Static } from '../../../../Static';
+import { cached } from '../../../../cached';
 import { MessagePartToolCall } from './MessagePart.ToolCall';
 import { MessagePartToolBatchCalls } from './MessagePart.ToolBatch.Calls';
 import { ToolCallBash } from './tool-call/ToolCall.Bash';
@@ -40,14 +40,14 @@ describe('PartToolCall', () => {
     expect(MessagePartToolCall.Class.isMapped('NeverHeardOfIt')).toBe(false);
     // a subclass swaps one card by naming another entry; the base map is untouched
     class $QuietPart extends MessagePartToolCall.$Class {
-      static override get $kit() {
-        return { ...super.$kit, Bash: super.$kit.Generic };
+      @cached static override get kit() {
+        return { ...super.kit, Bash: super.kit.Generic };
       }
     }
-    const QuietPart = Static($QuietPart);
+    const QuietPart = $QuietPart;
     expect(QuietPart.toolFor('Bash').namespace).toBe(ToolCall);
     expect(MessagePartToolCall.Class.toolFor('Bash').namespace).toBe(ToolCallBash);
     // a batch renders its calls through this part, so the swap reaches batches too
-    expect(MessagePartToolBatchCalls.Class.$kit.Call.namespace).toBe(MessagePartToolCall);
+    expect(MessagePartToolBatchCalls.Class.kit.Call.namespace).toBe(MessagePartToolCall);
   });
 });

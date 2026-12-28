@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { Posts } from '../content/Posts';
 import { Scheduler } from '../schedule/Scheduler';
@@ -313,7 +312,7 @@ class $PressApi {
 }
 
 export namespace PressApi {
-  export const $Class = Static($PressApi);
+  export const $Class = $PressApi;
   export let Class = $Class;
 
   export interface ImportExpression {

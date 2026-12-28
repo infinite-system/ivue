@@ -4,7 +4,6 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, withBase, type Route } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $ExperimentalDocs {
   /* Knobs — STATIC */
@@ -59,7 +58,7 @@ class $ExperimentalDocs {
 }
 
 export namespace ExperimentalDocs {
-  export const $Class = Static($ExperimentalDocs); // anchor — it declares statics
+  export const $Class = $ExperimentalDocs; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

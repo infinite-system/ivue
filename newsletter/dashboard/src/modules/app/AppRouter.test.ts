@@ -74,6 +74,6 @@ describe('AppRouter', () => {
   });
 
   it('the $router instance is built once and cached ($-getter contract)', () => {
-    expect(AppRouter.Class.$router).toBe(AppRouter.Class.$router);
+    expect(AppRouter.Class.router).toBe(AppRouter.Class.router);
   });
 });

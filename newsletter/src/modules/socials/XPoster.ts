@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Posting to X — API v2 POST /2/tweets signed with OAuth 1.0a user
 // context (the single-account path: four never-expiring credentials in
@@ -257,7 +256,7 @@ class $XPoster {
 }
 
 export namespace XPoster {
-  export const $Class = Static($XPoster);
+  export const $Class = $XPoster;
   export let Class = $Class;
 
   export interface TweetResult {

@@ -3,7 +3,6 @@
 import type { PropType } from 'vue';
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults } from '../../props';
-import { Static } from '../../Static';
 import type { Member } from './Member';
 
 class $MemberAvatar {
@@ -50,7 +49,7 @@ class $MemberAvatar {
 }
 
 export namespace MemberAvatar {
-  export const $Class = Static($MemberAvatar); // anchor — it declares statics
+  export const $Class = $MemberAvatar; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

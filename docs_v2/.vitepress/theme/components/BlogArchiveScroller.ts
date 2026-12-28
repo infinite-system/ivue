@@ -5,8 +5,7 @@
 // VIRTUAL position (native scrollTop stays 0 by design).
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useRoute, withBase } from 'vitepress';
-import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import type { VirtualScroller } from '../../../../examples/playground/src/examples/virtual-scroller/VirtualScroller';
 import { data as allPosts } from '../../../blog/blog.data.mjs';
 
@@ -20,7 +19,7 @@ class $BlogArchiveScroller {
   }
 
   /** The archive — private posts (dev-only artifacts) stay out; built once per receiver. */
-  static get $posts(): BlogArchiveScroller.Post[] {
+  @cached static get posts(): BlogArchiveScroller.Post[] {
     return (allPosts as BlogArchiveScroller.Post[]).filter((post) => !post.private);
   }
 
@@ -69,7 +68,7 @@ class $BlogArchiveScroller {
   // METHODS
   buildArchiveItems(): BlogArchiveScroller.ArchiveItem[] {
     const currentUrl = this.route.path.replace(/\.html$/, '');
-    return this.self.$posts.map((post) => ({
+    return this.self.posts.map((post) => ({
       id: post.slug,
       body: '',
       position: '',
@@ -120,7 +119,7 @@ class $BlogArchiveScroller {
 }
 
 export namespace BlogArchiveScroller {
-  export const $Class = Static($BlogArchiveScroller); // anchor — it declares statics; children `extends` this
+  export const $Class = $BlogArchiveScroller; // anchor — it declares statics; children `extends` this
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 

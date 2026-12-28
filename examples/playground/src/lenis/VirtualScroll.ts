@@ -1,4 +1,3 @@
-import { Static } from '../Static';
 import { Emitter } from './Emitter';
 
 /**
@@ -216,7 +215,7 @@ export namespace VirtualScroll {
     touchSlop?: number;
   }
 
-  export const $Class = Static($VirtualScroll); // anchor — it declares statics
+  export const $Class = $VirtualScroll; // anchor — it declares statics
   export let Class = $Class; // plain — no reactive state, no Reactive()
   // raw-instance type — fields, parameters, returns
   export type Model = InstanceType<typeof Class>;

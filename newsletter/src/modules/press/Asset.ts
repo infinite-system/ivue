@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 
 // The press's asset store — images and video dropped into the editors,
@@ -89,7 +88,7 @@ class $Asset {
 }
 
 export namespace Asset {
-  export const $Class = Static($Asset);
+  export const $Class = $Asset;
   export let Class = $Class;
 
   export interface Stored {

@@ -122,10 +122,10 @@ At document scale the same invariant goes one level deeper: the flyweight column
 model holds **20,000,000 live cells at 4.7 bytes each**, fully reactive —
 [Interactive Benchmarks](/guide/benchmarks#the-flyweight-grid-20-million-cells).
 
-## The whole engine is ~1.1 kB
+## The whole engine is ~1 kB
 
 The entire runtime — lazy ref-getters, method binding, inheritance/`super`
-resolution, teardown, and `$watch`/`$watchEffect` — ships as **1.1 kB gzipped**
+resolution, teardown, and `$watch`/`$watchEffect` — ships as **1 kB gzipped**
 (ES build). Development, test, SSR, and production execute the same ivue engine
 path: no development registry, construct proxy, or live method dispatch layer.
 

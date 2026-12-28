@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../../ivue';
-import { Static } from '../../../../../Static';
+import { cached, Reactive } from '../../../../../ivue';
 import type { SessionLog } from '../../../SessionLog';
 import { ToolCall } from './ToolCall';
 import ToolCallAgentCaptionView from './ToolCall.Agent.Caption.vue';
@@ -8,8 +7,8 @@ import ToolCallAgentCaptionView from './ToolCall.Agent.Caption.vue';
 // ran folded under it, rendered by the same parts as the main thread.
 class $ToolCallAgent extends ToolCall.$Class {
   /** this card's caption has its own line; every other role is the base's */
-  static override get $kit(): ToolCall.Roles {
-    return { ...super.$kit, Caption: { view: ToolCallAgentCaptionView } };
+  @cached static override get kit(): ToolCall.Roles {
+    return { ...super.kit, Caption: { view: ToolCallAgentCaptionView } };
   }
 
   get description(): string {
@@ -44,7 +43,7 @@ class $ToolCallAgent extends ToolCall.$Class {
 }
 
 export namespace ToolCallAgent {
-  export const $Class = Static($ToolCallAgent);
+  export const $Class = $ToolCallAgent;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

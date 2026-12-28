@@ -1,5 +1,4 @@
 import { cached, Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 import { nextTick, ref, shallowRef, watch } from 'vue';
 import {
   PRESS_ENTRIES,
@@ -690,7 +689,7 @@ class $ReleaseCalendarModel {
 }
 
 export namespace ReleaseCalendarModel {
-  export const $Class = Static($ReleaseCalendarModel); // raw — children extend this
+  export const $Class = $ReleaseCalendarModel; // raw — children extend this
   export let Class = Reactive($Class); // reactive — you `new` this
   // the type of every unwrapping surface (defineExpose, reactive())
   export type Instance = typeof Class.Instance;

@@ -9,12 +9,11 @@
 // graph is DISCOVERED from the real prototype hierarchy (getClassGraph),
 // never hand-declared.
 //
-// The kernel itself is a Static() capability class: pure static members,
+// The kernel itself is a static capability class: pure static members,
 // anchored so the registry is a class like everything else — reachable
 // through Kernel.Class (late-bound: an app could subclass the kernel and
 // swap the binding, the same extension story the kernel gives its classes).
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 class $Kernel {
   protected static readonly nodes = new Map<string, Kernel.Node>();
@@ -103,7 +102,7 @@ class $Kernel {
 export namespace Kernel {
   /* Identity */
 
-  export const $Class = Static($Kernel); // statics anchored — children `extends` this
+  export const $Class = $Kernel; // statics anchored — children `extends` this
   export let Class = $Class; // plain form — a pure static capability class
 
   /* Types */

@@ -25,14 +25,13 @@
 import FormulaParser from 'fast-formula-parser';
 import { pauseTracking, resetTracking } from '@vue/reactivity';
 import { computed, ref, watch, type ComputedRef, type Ref, type WatchStopHandle } from 'vue';
-import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
+import { cached, Reactive } from '../../../ivue';
 import { FlyweightLogic } from '../FlyweightLogic';
 
 class $FlyweightSheet {
   /** The parser's error class, read off the parser module once per class —
    *  a static so a subclass can substitute the error shape it evaluates to. */
-  protected static get $FormulaError() {
+  @cached protected static get FormulaError() {
     return (
       FormulaParser as unknown as {
         FormulaError: new (error: string, details?: unknown) => FlyweightLogic.CellValue;
@@ -45,14 +44,9 @@ class $FlyweightSheet {
     this.cols = cols;
     this.blockCount = Math.ceil(rows / this.Logic.BLOCK_ROWS);
 
-    // Hoist the METHODS once for the seeding loop (a late read of the
-    // mutable slot, so a subclass swap is still honored). Static()'s
-    // bound functions are exactly plain-function speed — the per-call
-    // cost is the ACCESSOR, so read it once per method, not 9M times.
-    // Measured in-browser on this loop (fresh-page medians):
-    //   hoisted bound methods ......... plain-function speed (~30ms/9M)
-    //   Logic.method() per call ....... ~85ms/9M (accessor each call)
-    const { isDataCol, numDataValue } = this.Logic;
+    // The class taken once for the seeding loop, a late read of the
+    // mutable slot, so a subclass swap is still honored.
+    const logic = this.Logic;
 
     // Seed the columnar ground truth. Data columns fill Float64Arrays
     // numerically (no string round-trips — this is the whole creation cost);
@@ -61,10 +55,10 @@ class $FlyweightSheet {
     for (let col = 0; col < cols; col++) {
       const kind = new Uint8Array(rows);
       let numbers: Float64Array | null = null;
-      if (isDataCol(col)) {
+      if (logic.isDataCol(col)) {
         numbers = new Float64Array(rows);
         for (let row = 0; row < rows; row++) {
-          const value = numDataValue(row, col);
+          const value = logic.numDataValue(row, col);
           if (value !== null) {
             kind[row] = FlyweightLogic.Kind.Number;
             numbers[row] = value;
@@ -333,7 +327,7 @@ class $FlyweightSheet {
     if (body.trim().length === 0) return null;
 
     const cellKey = this.cellKey(row, col);
-    if (this.evaluating.has(cellKey)) return new this.self.$FormulaError('#REF!');
+    if (this.evaluating.has(cellKey)) return new this.self.FormulaError('#REF!');
     this.evaluating.add(cellKey);
     try {
       // COLUMNAR FAST PATH: a bare aggregate over one range is computed
@@ -351,9 +345,9 @@ class $FlyweightSheet {
         sheet: 'Sheet1'
       }) as FlyweightLogic.CellValue;
     } catch (error) {
-      return error instanceof (this.self.$FormulaError as unknown as Function)
+      return error instanceof (this.self.FormulaError as unknown as Function)
         ? (error as FlyweightLogic.CellValue)
-        : new this.self.$FormulaError('#ERROR!');
+        : new this.self.FormulaError('#ERROR!');
     } finally {
       this.evaluating.delete(cellKey);
     }
@@ -384,9 +378,9 @@ class $FlyweightSheet {
         sheet: 'Sheet1'
       }) as FlyweightLogic.CellValue;
     } catch (error) {
-      return error instanceof (this.self.$FormulaError as unknown as Function)
+      return error instanceof (this.self.FormulaError as unknown as Function)
         ? (error as FlyweightLogic.CellValue)
-        : new this.self.$FormulaError('#ERROR!');
+        : new this.self.FormulaError('#ERROR!');
     }
   }
 
@@ -446,7 +440,7 @@ class $FlyweightSheet {
         case 'SUM':
           return sum;
         case 'AVERAGE':
-          return count === 0 ? new this.self.$FormulaError('#DIV/0!') : sum / count;
+          return count === 0 ? new this.self.FormulaError('#DIV/0!') : sum / count;
         case 'COUNT':
           return count;
         case 'MIN':
@@ -454,7 +448,7 @@ class $FlyweightSheet {
         case 'MAX':
           return count === 0 ? 0 : max;
         default:
-          return new this.self.$FormulaError('#VALUE!'); // unreachable — union is exhaustive
+          return new this.self.FormulaError('#VALUE!'); // unreachable — union is exhaustive
       }
     } finally {
       if (!isFineTier) resetTracking();
@@ -604,7 +598,7 @@ class $FlyweightSheet {
 }
 
 export namespace FlyweightSheet {
-  export const $Class = Static($FlyweightSheet); // anchor — it declares statics
+  export const $Class = $FlyweightSheet; // anchor — it declares statics
   export let Class = Reactive($Class);
   export type Model = InstanceType<typeof Class>; // raw-instance type — collections, parameters, returns
   export type Instance = typeof Class.Instance;

@@ -1,4 +1,4 @@
-import { Static } from '../Static';
+import { cached } from '../cached';
 import { Kit } from './Kit';
 
 // The base of every class that composes others through a kit. It holds
@@ -14,13 +14,13 @@ import { Kit } from './Kit';
 // `roleOf` picks the card by an external name.
 class $KitContainer<Roles extends object = Record<string, Kit.Entry>, Item = unknown> {
   /** the compositor's roles — a subclass declares its own and swaps the subtree */
-  static get $kit(): object {
+  @cached static get kit(): object {
     return {};
   }
 
   /** the one role a kit with a single entry role has, else nothing; built once per class */
-  static get $onlyRole(): string | undefined {
-    const kit = this.$kit as Record<string, unknown>;
+  @cached static get onlyRole(): string | undefined {
+    const kit = this.kit as Record<string, unknown>;
     const roles = Object.keys(kit).filter((role) => role !== 'order');
     return roles.length === 1 ? roles[0] : undefined;
   }
@@ -31,9 +31,9 @@ class $KitContainer<Roles extends object = Record<string, Kit.Entry>, Item = unk
     return this.constructor as unknown as KitContainer.Statics<Roles>;
   }
 
-  /** the kit is the class's: a subclass with its own `$kit` swaps the subtree */
+  /** the kit is the class's: a subclass with its own `kit` swaps the subtree */
   get kit(): Roles {
-    return this.self.$kit;
+    return this.self.kit;
   }
 
   /**
@@ -46,7 +46,7 @@ class $KitContainer<Roles extends object = Record<string, Kit.Entry>, Item = unk
 
   /** the role an item takes — the container's fact; a kit with one entry role needs no answer */
   roleOf(item: Item): KitContainer.RoleOf<Roles> {
-    const role = this.self.$onlyRole;
+    const role = this.self.onlyRole;
     if (role === undefined)
       throw new Error(
         `${this.constructor.name}: roleOf() is not defined — a kit with several roles names which one an item takes`
@@ -75,7 +75,7 @@ class $KitContainer<Roles extends object = Record<string, Kit.Entry>, Item = unk
 }
 
 export namespace KitContainer {
-  export const $Class = Static($KitContainer);
+  export const $Class = $KitContainer;
   // plain — never instantiated; the first subclass's Reactive() reaches this prototype on its walk
   export let Class = $Class;
   export type Instance<
@@ -85,8 +85,8 @@ export namespace KitContainer {
 
   /** what every container's class carries, read through `self`: its kit and its one role when it has one */
   export interface Statics<Roles extends object> {
-    readonly $kit: Roles;
-    readonly $onlyRole: string | undefined;
+    readonly kit: Roles;
+    readonly onlyRole: string | undefined;
   }
 
   /** the keys of a kit that hold an entry — every key but `order` */

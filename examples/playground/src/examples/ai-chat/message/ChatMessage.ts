@@ -1,6 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../../ivue';
-import { Static } from '../../../Static';
+import { cached, Reactive } from '../../../ivue';
 import { Kit } from '../../../kit/Kit';
 import { KitContainer } from '../../../kit/KitContainer';
 import { MessagePartList } from './message-part/MessagePartList';
@@ -40,11 +39,11 @@ class $ChatMessage extends KitContainer.$Class<ChatMessage.Roles> {
     );
   }
 
-  /** the row's sections in the order the template renders them — built once per class by Static(). Each
+  /** the row's sections in the order the template renders them — built once per class by `@cached`. Each
    *  leaf decides its own presence at its root: the stub and the parts are the two states of one row, the
    *  await line shows while the reply has nothing yet, the footer once there is a receipt. The parts are a
    *  compositor of their own, fed by this container's one bind. */
-  static override get $kit(): ChatMessage.Roles {
+  @cached static override get kit(): ChatMessage.Roles {
     return {
       Gutter: { view: GutterView },
       Header: { view: HeaderView },
@@ -357,7 +356,7 @@ export namespace ChatMessage {
     opacity: number;
   }
 
-  export const $Class = Static($ChatMessage);
+  export const $Class = $ChatMessage;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

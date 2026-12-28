@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 
 // The markdown subset a chat message carries, rendered to HTML. Text is
 // escaped first, so a message can never inject markup; only the subset's
@@ -204,6 +203,6 @@ class $Markdown {
 }
 
 export namespace Markdown {
-  export const $Class = Static($Markdown);
+  export const $Class = $Markdown;
   export let Class = $Class;
 }

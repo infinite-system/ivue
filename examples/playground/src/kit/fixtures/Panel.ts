@@ -1,8 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { nestedProps } from '../../nestedProps';
-import { Static } from '../../Static';
 import { Kit } from '../Kit';
 import { KitContainer } from '../KitContainer';
 import { Card } from './Card';
@@ -11,7 +10,7 @@ import CardView from './Card.vue';
 // A root above the card: two levels, so an override can reach a leaf two
 // hops down through `subkit`.
 class $Panel extends KitContainer.$Class<Panel.Roles> {
-  static override get $kit(): Panel.Roles {
+  @cached static override get kit(): Panel.Roles {
     return {
       Card: { view: CardView, namespace: Card }
     };
@@ -53,7 +52,7 @@ class $Panel extends KitContainer.$Class<Panel.Roles> {
 export namespace Panel {
   /** the roles this class composes — declared, so a view's props and this kit never name each other's inferred types */
   export type Roles = { Card: Kit.Entry<$Panel, undefined, typeof Card> };
-  export const $Class = Static($Panel);
+  export const $Class = $Panel;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Props = ExtractPropTypes<typeof $Class.props>;

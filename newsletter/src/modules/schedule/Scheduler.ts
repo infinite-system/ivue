@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from '../platform/Http';
 import { Delivery } from '../delivery/Delivery';
 import { XPoster } from '../socials/XPoster';
@@ -241,7 +240,7 @@ class $Scheduler {
 }
 
 export namespace Scheduler {
-  export const $Class = Static($Scheduler);
+  export const $Class = $Scheduler;
   export let Class = $Class;
 
   export type JobKind = 'broadcast' | 'tweet' | 'thread' | 'expression';

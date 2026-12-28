@@ -1,4 +1,3 @@
-import { Static } from '../../Static';
 import { SessionParser } from './SessionParser';
 
 // A Claude Code session file, one JSON record per line, turned into the
@@ -162,7 +161,7 @@ class $SessionLog {
 }
 
 export namespace SessionLog {
-  export const $Class = Static($SessionLog);
+  export const $Class = $SessionLog;
   export let Class = $Class;
   export interface Options {
     /** run the scrub rules over every record before it is read */

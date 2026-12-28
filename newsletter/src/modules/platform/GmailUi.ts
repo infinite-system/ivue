@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 
 // Which email variant does a recipient get? Gmail's mobile apps ignore
 // color-scheme declarations and recolor a designed-dark email into a
@@ -53,6 +52,6 @@ class $GmailUi {
 }
 
 export namespace GmailUi {
-  export const $Class = Static($GmailUi);
+  export const $Class = $GmailUi;
   export let Class = $Class;
 }

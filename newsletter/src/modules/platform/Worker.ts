@@ -1,4 +1,3 @@
-import { Static } from 'ivue/extras';
 import { Http } from './Http';
 import { PublicApi } from '../api/PublicApi';
 import { AdminApi } from '../api/AdminApi';
@@ -120,6 +119,6 @@ class $Worker {
 }
 
 export namespace Worker {
-  export const $Class = Static($Worker);
+  export const $Class = $Worker;
   export let Class = $Class;
 }

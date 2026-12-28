@@ -1,6 +1,5 @@
 import { ref, computed } from 'vue';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 
 // The one clock every waiting thing reads. A loader's elapsed label is a
 // plain getter over `now` minus its start, so a thousand pending rows
@@ -134,7 +133,7 @@ class $Clock {
 }
 
 export namespace Clock {
-  export const $Class = Static($Clock);
+  export const $Class = $Clock;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
   export type Model = InstanceType<typeof Class>;

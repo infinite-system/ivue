@@ -1,4 +1,3 @@
-import { Static } from '../Static';
 import { Animate } from './Animate';
 import { Dimensions } from './Dimensions';
 import { Emitter } from './Emitter';
@@ -1950,7 +1949,7 @@ class $Lenis {
 }
 
 export namespace Lenis {
-  export const $Class = Static($Lenis); // anchor — it declares statics
+  export const $Class = $Lenis; // anchor — it declares statics
   export let Class = $Class; // plain — no reactive state, no Reactive()
   // raw-instance type — fields, parameters, returns
   export type Model = InstanceType<typeof Class>;

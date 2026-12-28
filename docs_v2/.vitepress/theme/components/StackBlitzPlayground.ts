@@ -5,7 +5,6 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { withBase } from 'vitepress';
 import { Reactive } from '../../../../lib/Reactive';
-import { Static } from '../../../../lib/Static';
 
 class $StackBlitzPlayground {
   /* Knobs — STATIC */
@@ -225,7 +224,7 @@ class $StackBlitzPlayground {
 }
 
 export namespace StackBlitzPlayground {
-  export const $Class = Static($StackBlitzPlayground); // anchor — it declares statics
+  export const $Class = $StackBlitzPlayground; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 }

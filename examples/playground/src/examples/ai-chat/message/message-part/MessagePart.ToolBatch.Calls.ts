@@ -1,5 +1,4 @@
-import { Reactive } from '../../../../ivue';
-import { Static } from '../../../../Static';
+import { cached, Reactive } from '../../../../ivue';
 import { Kit } from '../../../../kit/Kit';
 import { KitContainer } from '../../../../kit/KitContainer';
 import { MessagePartToolCall } from './MessagePart.ToolCall';
@@ -16,7 +15,7 @@ class $MessagePartToolBatchCalls extends KitContainer.$Class<
   MessagePartToolBatchCalls.Roles,
   SessionLog.ToolCall
 > {
-  static override get $kit(): MessagePartToolBatchCalls.Roles {
+  @cached static override get kit(): MessagePartToolBatchCalls.Roles {
     return {
       Call: { view: MessagePartToolCallView, namespace: MessagePartToolCall, bind: this.bindCall }
     };
@@ -68,7 +67,7 @@ class $MessagePartToolBatchCalls extends KitContainer.$Class<
 }
 
 export namespace MessagePartToolBatchCalls {
-  export const $Class = Static($MessagePartToolBatchCalls);
+  export const $Class = $MessagePartToolBatchCalls;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 

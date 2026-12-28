@@ -58,7 +58,7 @@ pointer.
 
 ## Rendering is a kit
 
-Every model that composes declares its roles as `static get $kit()`, a
+Every model that composes declares its roles as `static get kit()`, a
 record of entries — a part per kind on the row, a card per tool name on
 the part that picks cards, the sections of the row, the leaves of a card
 — and every seam renders `<component :is="model.kit.Role.view" v-bind="model.seam(Role)" />`.

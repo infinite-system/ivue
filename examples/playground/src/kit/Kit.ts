@@ -1,10 +1,9 @@
 import type { Component } from 'vue';
-import { Reactive } from '../ivue';
-import { Static } from '../Static';
+import { cached, Reactive } from '../ivue';
 
 // The kit: the roles a model's subtree composes, as data on the class.
 //
-// A model declares `static get $kit()` returning a record of entries. An
+// A model declares `static get kit()` returning a record of entries. An
 // entry names a role's view — an SFC, or a tag name for a markup role —
 // and, when the role has a class of its own, the namespace that view
 // constructs. A container's kit carries `order`, the sequence its template
@@ -15,7 +14,7 @@ import { Static } from '../Static';
 // reads its kit from its own class and nowhere else, so a swapped class
 // brings its own kit and no parent ever constructs a child.
 //
-// `$kit` is a `$`-prefixed static getter, so `Static()` caches it once per
+// `kit` is a `@cached` static getter, so it is built once per
 // receiver class through its own-property guard. Nothing here caches.
 //
 // A layer is a subclass; `derive` writes one from a patch. A patch replaces
@@ -28,7 +27,7 @@ import { Static } from '../Static';
 // layers — lives in `KitInspect.ts`, which imports this file and not the
 // other way round.
 class $Kit {
-  /** A derived namespace: `$Class` extends the base's raw class with a `$kit` that is the base's
+  /** A derived namespace: `$Class` extends the base's raw class with a `kit` that is the base's
    *  merged with `patch`, once, here — so a relation that cannot resolve throws at derive time —
    *  and frozen in shape; `Class` is `Reactive($Class)`, what a subclass file would export. The
    *  chain is data on the result — `derivedFrom`, `patch`, `layer` — for whoever reads it back. */
@@ -38,14 +37,12 @@ class $Kit {
     layer?: string
   ): Space & Kit.Derived<Space, P> {
     const Base = namespace.$Class as Kit.NamespaceClass;
-    const merged = this.freeze(this.merge(Base.$kit ?? {}, patch as Kit.Patch));
-    const $Class = Static(
-      class extends Base {
-        static override get $kit() {
-          return merged;
-        }
+    const merged = this.freeze(this.merge(Base.kit ?? {}, patch as Kit.Patch));
+    const $Class = class extends Base {
+      @cached static override get kit() {
+        return merged;
       }
-    );
+    };
     const derived = { $Class, Class: Reactive($Class), derivedFrom: namespace, patch, layer };
     return { ...namespace, ...derived } as unknown as Space & Kit.Derived<Space, P>;
   }
@@ -261,12 +258,12 @@ class $Kit {
 }
 
 export namespace Kit {
-  export const $Class = Static($Kit);
+  export const $Class = $Kit;
   export let Class = $Class;
 
   /** A class as the kit reads it: the contract statics and the kit, all optional. */
   export type NamespaceClass = (abstract new (...args: any[]) => object) & {
-    $kit?: Record<string, unknown>;
+    kit?: Record<string, unknown>;
     props?: Record<string, unknown>;
     emits?: Record<string, unknown>;
   };
@@ -294,7 +291,7 @@ export namespace Kit {
   export type ModelOf<N extends Namespace> = InstanceType<N['Class']>;
 
   /** The kit a namespace's class declares, `{}` when it declares none or types it loosely. */
-  export type KitOf<N> = N extends { $Class: { $kit: infer K } } ? (K extends object ? K : {}) : {};
+  export type KitOf<N> = N extends { $Class: { kit: infer K } } ? (K extends object ? K : {}) : {};
 
   /** The roles of a kit: its keys but `order`; every name when nothing is known about the kit. */
   export type RolesOf<K> = [keyof K] extends [never] ? string : Exclude<keyof K & string, 'order'>;
@@ -496,7 +493,7 @@ export namespace Kit {
     patch: Patch;
     layer?: string;
     $Class: Space['$Class'] & {
-      $kit: KitOf<Space> & { [K in AddedOf<Space, P>]: Entry<ModelOf<Space>, unknown> };
+      kit: KitOf<Space> & { [K in AddedOf<Space, P>]: Entry<ModelOf<Space>, unknown> };
     };
   };
 }

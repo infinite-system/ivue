@@ -10,7 +10,6 @@ import type { PropType } from 'vue';
 
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
-import { Static } from '../../Static';
 
 class $Field {
   /* Contract — STATIC; subclasses extend with `super` */
@@ -78,7 +77,7 @@ class $Field {
 }
 
 export namespace Field {
-  export const $Class = Static($Field); // anchor — fields `extends` this
+  export const $Class = $Field; // anchor — fields `extends` this
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

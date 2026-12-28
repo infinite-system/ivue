@@ -17,7 +17,6 @@ delegations, and the double records where they land.
 import { ref } from 'vue';
 import { expect, test, vi } from 'vitest';
 import { Reactive } from '../../ivue';
-import { Static } from '../../Static';
 import { VirtualScrollerExample } from './VirtualScrollerExample';
 
 class $Small extends VirtualScrollerExample.$Class {
@@ -25,7 +24,7 @@ class $Small extends VirtualScrollerExample.$Class {
 }
 
 namespace Small {
-  export const $Class = Static($Small);
+  export const $Class = $Small;
   export let Class = Reactive($Class);
 }
 

@@ -1,5 +1,4 @@
 import { Reactive } from '../../../../../../lib/Reactive';
-import { Static } from '../../../../../../lib/Static';
 import type { Code } from './Code';
 import { ConfiguredCode } from './ConfiguredCode';
 import { Hljs } from './Hljs';
@@ -14,7 +13,7 @@ class $HljsCode extends ConfiguredCode.$Class {
 }
 
 export namespace HljsCode {
-  export const $Class = Static($HljsCode);
+  export const $Class = $HljsCode;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }

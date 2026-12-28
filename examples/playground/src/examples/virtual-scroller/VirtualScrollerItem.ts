@@ -3,7 +3,6 @@
 import { onMounted, ref, type PropType } from 'vue';
 import { Reactive } from '../../ivue';
 import { definePropTypes, propsWithDefaults } from '../../props';
-import { Static } from '../../Static';
 
 class $VirtualScrollerItem {
   /* Contract — STATIC */
@@ -76,7 +75,7 @@ class $VirtualScrollerItem {
 }
 
 export namespace VirtualScrollerItem {
-  export const $Class = Static($VirtualScrollerItem); // anchor — it declares statics
+  export const $Class = $VirtualScrollerItem; // anchor — it declares statics
   export let Class = Reactive($Class); // reactive — you `new` this
   export type Instance = typeof Class.Instance; // defineExpose type & reactive() interop
 
