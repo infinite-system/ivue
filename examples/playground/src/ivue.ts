@@ -6,7 +6,7 @@ import {
   watchEffect,
   type Ref,
 } from 'vue';
-import { CACHED, takeReturned } from './cached';
+import { CACHED, Kept } from './cached';
 
 export { cached } from './cached';
 
@@ -152,25 +152,27 @@ function convertToLazyRef(
 
       // 2. Execute original
       if (cachedGetter) return (raw[superKey] = cachedGetter.call(raw));
-      takeReturned();
       const result = getter.call(raw);
 
       // 3. Handle result
-      if (takeReturned() === result || isRef(result)) {
+      const isKept = result instanceof Kept;
+      if (isKept || isRef(result)) {
         isStored = true;
-        raw[superKey] = result;
-      } else if (!isStored) {
-        // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
-        // prototype, removing the wrapper overhead for all future instances.
+        return (raw[superKey] = isKept ? result.value : result);
+      }
+
+      // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
+      // prototype, removing the wrapper overhead for all future instances.
+      if (!isStored)
         defineProperty(proto, key, {
           configurable: true,
           enumerable: false,
           get(this: any) {
-            return getter.call(resolveRaw(this));
+            const value = getter.call(resolveRaw(this));
+            return value instanceof Kept ? value.value : value;
           },
           set,
         });
-      }
 
       return result;
     },

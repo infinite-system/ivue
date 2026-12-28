@@ -11,5 +11,10 @@ export { LazyShared } from './LazyShared';
 export { nestedProps, type NestedPartial, type NestedProps } from './nestedProps';
 export { clone } from './clone';
 export * from './props';
-// Nothing here needs Vue, so a server takes `cached` from here; the app, from `ivue`.
-export { cached } from './cached';
+import { cached as cachedOfTheEngine, type CachedDecorator } from './cached';
+
+/**
+ * Nothing here needs Vue, so a server takes `@cached` from here. `return
+ * cached(value)` is the engine's own, and comes from `ivue` alone.
+ */
+export const cached: CachedDecorator = cachedOfTheEngine as CachedDecorator;

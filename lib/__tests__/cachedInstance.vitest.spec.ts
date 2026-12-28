@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { expect, it } from 'vitest';
 import { cached } from '../cached';
 import { Reactive } from '../Reactive';
@@ -167,22 +167,31 @@ it('returned after a plain value is that value, and nothing of the engine’s', 
   late.ready = true;
   expect(late.shop).toEqual({ name: 'Oslo' });
 });
-it('called where no getter returns it, keeps no other getter’s value', () => {
+it('is kept whatever else the getter reads, and freezes no other getter', () => {
   class $Page {
-    get list(): number[] {
-      cached(null);
-      return [1];
+    open = false;
+    get size() {
+      return ref(4);
     }
-    get none() {
-      return null;
+    get shop(): object {
+      const shop = {};
+      void this.size.value;
+      return cached(shop);
+    }
+    get nothing(): number {
+      return cached(NaN);
+    }
+    get isOpen(): boolean {
+      cached(false);
+      return this.open;
     }
   }
   const page = new (Reactive($Page))();
-  cached(null);
-  expect(page.none).toBe(null);
-  expect(Object.getOwnPropertySymbols(page)).toHaveLength(1); // the engine's own mark alone
-  expect(page.list).not.toBe(page.list);
-  expect(page.none).toBe(null);
+  expect(page.shop).toBe(page.shop);
+  expect([page.nothing, page.nothing]).toEqual([NaN, NaN]);
+  expect(page.isOpen).toBe(false);
+  page.open = true;
+  expect(page.isOpen).toBe(true);
 });
 it('is cleared for a child class nobody gave to Reactive() as well', () => {
   class Unwrapped extends Page {}

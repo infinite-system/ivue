@@ -4,15 +4,13 @@
  */
 export const CACHED = Symbol.for('ivue.cached');
 
-/** Nothing was returned through `cached()`. */
-const NOTHING = {};
-let returned: unknown = NOTHING;
-
-/** What was last handed through `cached()`, and forgets it: asked before a getter runs, and after. */
-export function takeReturned(): unknown {
-  const last = returned;
-  returned = NOTHING;
-  return last;
+/**
+ * What `cached(value)` hands a getter to return: `Reactive()` stores the value,
+ * and never the wrapping. Told by its class, since a value may refuse to be
+ * asked anything.
+ */
+export class Kept {
+  constructor(readonly value: any) {}
 }
 
 /**
@@ -71,7 +69,7 @@ export function cached(
   contextOrKey?: GetterContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
-  if (!contextOrKey) return (returned = getterOrTarget);
+  if (!contextOrKey) return new Kept(getterOrTarget);
 
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,
@@ -107,4 +105,14 @@ export interface GetterContext {
 interface Stored {
   owner: object;
   value: unknown;
+}
+
+/** `@cached` alone: what a server takes, where no `Reactive()` stores a value returned through it. */
+export interface CachedDecorator {
+  <Value>(getter: () => Value, context: GetterContext): () => Value;
+  (
+    target: object,
+    key: string | symbol,
+    descriptor: PropertyDescriptor,
+  ): PropertyDescriptor;
 }
