@@ -304,6 +304,9 @@ export function Reactive<C extends new (...args: any) => any>(
             // Each processed prototype's PROCESSED marker carries the
             // symbols it may cache on an instance. Walk Child -> Base and
             // remove only those known keys.
+            // What `@cached` stored, by the name its symbols bear
+            for (const key of Object.getOwnPropertySymbols(raw))
+              if (key.description?.startsWith('ivue.cached.')) delete raw[key];
             let prototype = getPrototypeOf(raw);
             while (prototype && prototype !== objectPrototype) {
               const cacheKeys = prototype[PROCESSED] as
