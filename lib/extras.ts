@@ -11,3 +11,5 @@ export { LazyShared } from './LazyShared';
 export { nestedProps, type NestedPartial, type NestedProps } from './nestedProps';
 export { clone } from './clone';
 export * from './props';
+// Nothing here needs Vue, so a server takes `cached` from here; the app, from `ivue`.
+export { cached } from './cached';
