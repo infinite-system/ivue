@@ -15,6 +15,11 @@
     "reason": "vendored copy of the engine (lib/Reactive.ts, synced by sync:examples) \u2014 the engine keeps its own conventions"
   },
   {
+    "path": "examples/playground/src/props.ts",
+    "check": "declarations_use_full_descriptive_names",
+    "reason": "vendored copy of the props helpers (lib/props.ts, synced by sync:examples) \u2014 lib keeps its own conventions"
+  },
+  {
     "path": "examples/playground/src/lenis/Emitter.ts",
     "check": "declarations_use_full_descriptive_names",
     "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) \u2014 not teaching code"

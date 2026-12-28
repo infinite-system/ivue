@@ -1,12 +1,12 @@
 /**
- * The ivue Standard gate — an ivue Static() class.
+ * The ivue Standard gate — an ivue class of statics.
  *
  * Checks a consumer's class sources and test files against the rules of
  * the ivue operating manual (skills/ivue/SKILL.md). Portable by
  * construction: the only inputs are source roots, test globs, and a
  * reasoned skip-list — no repository names, no paths of its own.
  *
- *   vite-node node_modules/ivue/skills/ivue/check-standard.ts -- \
+ *   vite-node node_modules/ivue/skills/ivue/ivue-standards-check.ts -- \
  *     --source-root src --test-glob 'src/**\/*.test.ts' --skip-list ivue-standards-skip.json
  *
  * Every check has ONE identity: a snake_case declarative sentence
@@ -55,7 +55,7 @@ import {
   type ElementNode,
   type TemplateChildNode
 } from '@vue/compiler-dom';
-import { Static } from '../../lib/Static';
+import { cached } from '../../lib/cached';
 
 // ---------------------------------------------------------------------------
 // the gate class — statics only; getters carry data, methods carry behavior
@@ -118,13 +118,23 @@ class $CheckStandard {
     'onDeactivated'
   ]);
 
+  /** What asks Vue who is being set up: read for the first time in a click, each comes too late. */
+  static readonly INJECTING_CALLS: ReadonlySet<string> = new Set([
+    'inject',
+    'useAttrs',
+    'useQuasar',
+    'useRoute',
+    'useRouter',
+    'useSlots'
+  ]);
+
   static readonly TEST_CALL = /\b(?:test|it)(?:\.[A-Za-z]+)?\s*\(/;
 
   // The grammar's tokens, assembled at runtime and cached once per
   // receiver: this file is scanned by the invariants checker like any
   // other source, and a literal sentinel or annotation here would read
   // as a header or a tripwire of the gate itself.
-  static get $grammar() {
+  @cached static get GRAMMAR() {
     const GENERATOR = ['===', 'GENERATOR', '==='].join(' ');
     const GENERATOR_DESCRIBED = ['===', 'GENERATOR-DESCRIBED', '==='].join(' ');
     const DOMAIN = 'domain-' + 'invariant';
@@ -296,7 +306,7 @@ class $CheckStandard {
                 this.a_public_class_publishes_its_namespace_manifest,
                 unit,
                 this.lineOf(unit, statement),
-                'a behavioral object is exported directly — behavior belongs to a namespace Static class'
+                'a behavioral object is exported directly — behavior belongs to a class, published by its namespace'
               )
             );
           if (ts.isVariableStatement(statement) && exported) {
@@ -307,7 +317,7 @@ class $CheckStandard {
                     this.a_public_class_publishes_its_namespace_manifest,
                     unit,
                     this.lineOf(unit, declaration),
-                    'a behavioral object is exported directly — behavior belongs to a namespace Static class'
+                    'a behavioral object is exported directly — behavior belongs to a class, published by its namespace'
                   )
                 );
             }
@@ -408,7 +418,7 @@ class $CheckStandard {
                 this.a_class_file_holds_only_imports_class_namespace_and_types,
                 unit,
                 this.lineOf(unit, statement),
-                'behavior or data outside the class seam — move it into the class (a static readonly field for data, a static get for a computation, a method for behavior) or its namespace'
+                'behavior or data outside the class seam — move it into the class (a `static readonly` field for data, a `@cached static get` for what is worked out, a method for behavior) or its namespace'
               )
             );
           }
@@ -547,84 +557,53 @@ class $CheckStandard {
     });
   }
 
-  static get the_anchor_is_static_only_when_statics_exist(): CheckStandard.StandardCheck {
-    return this.defineCheck('the_anchor_is_static_only_when_statics_exist', (context) => {
+  static get a_class_is_published_without_static(): CheckStandard.StandardCheck {
+    return this.defineCheck(
+      'a_class_is_published_without_static',
+      (context) => {
+        const findings: CheckStandard.Finding[] = [];
+        for (const unit of context.sources) {
+          const classFile = this.classFileOf(unit);
+          if (classFile?.isStaticAnchored)
+            findings.push(
+              this.finding(
+                this.a_class_is_published_without_static,
+                unit,
+                this.lineOf(unit, classFile.anchorInitializer!),
+                '`Static()` is deprecated — publish the class itself, `export const $Class = $X`; what a static `$` getter kept stands behind `@cached static get`; a static that uses `this` is called on its class, `X.Class.method(…)`'
+              )
+            );
+        }
+        return findings;
+      },
+      'warn'
+    );
+  }
+
+  static get a_kept_value_is_a_cached_getter_not_a_dollar_name(): CheckStandard.StandardCheck {
+    return this.defineCheck('a_kept_value_is_a_cached_getter_not_a_dollar_name', (context) => {
       const findings: CheckStandard.Finding[] = [];
       for (const unit of context.sources) {
         const classFile = this.classFileOf(unit);
-        if (!classFile?.namespace || !classFile.anchorInitializer) continue;
-        const hasStatics = classFile.rawClass.members.some(
-          (member) => this.isStaticMember(member) && !ts.isConstructorDeclaration(member)
-        );
-        const anchorLine = this.lineOf(unit, classFile.anchorInitializer);
-        if (hasStatics && !classFile.isStaticAnchored)
+        if (!classFile) continue;
+        for (const member of classFile.rawClass.members) {
+          const name = this.memberName(member);
+          if (!ts.isGetAccessorDeclaration(member) || !name.startsWith('$')) continue;
+          const isStatic = this.isStaticMember(member);
+          // `Static()` still keeps a static `$` getter while it is there
+          if (isStatic ? classFile.isStaticAnchored : !classFile.isReactive) continue;
           findings.push(
             this.finding(
-              this.the_anchor_is_static_only_when_statics_exist,
+              this.a_kept_value_is_a_cached_getter_not_a_dollar_name,
               unit,
-              anchorLine,
-              `${classFile.rawName} declares statics but the anchor is raw — \`export const $Class = Static(${classFile.rawName})\``
+              this.lineOf(unit, member),
+              `\`get ${name}()\` — a name that begins with \`$\` keeps nothing; write \`@cached ${isStatic ? 'static ' : ''}get ${name.slice(1)}()\``
             )
           );
-        if (!hasStatics && classFile.isStaticAnchored)
-          findings.push(
-            this.finding(
-              this.the_anchor_is_static_only_when_statics_exist,
-              unit,
-              anchorLine,
-              `${classFile.rawName} declares no statics but the anchor is \`Static(…)\` — \`export const $Class = ${classFile.rawName}\``
-            )
-          );
+        }
       }
       return findings;
     });
-  }
-
-  static get static_binds_methods_and_caches_dollar_getters_per_receiver(): CheckStandard.StandardCheck {
-    return this.defineCheck(
-      'static_binds_methods_and_caches_dollar_getters_per_receiver',
-      (context) => {
-        const unit: CheckStandard.SourceUnit | undefined = context.sources[0];
-        const probe = (message: string): CheckStandard.Finding => ({
-          check: 'static_binds_methods_and_caches_dollar_getters_per_receiver',
-          file: 'ivue/extras',
-          line: 0,
-          message: `${message} (probed from ${unit?.relativePath ?? 'the gate'})`
-        });
-        const StaticUnderTest = context.staticImplementation;
-        if (!StaticUnderTest)
-          return [
-            probe('`Static` could not be loaded from ivue/extras — the runtime probe did not run')
-          ];
-        const findings: CheckStandard.Finding[] = [];
-        let cacheRuns = 0;
-        class $Probe {
-          static get $cache() {
-            cacheRuns++;
-            return { receiver: this };
-          }
-          static method() {
-            return this;
-          }
-        }
-        const Anchor = StaticUnderTest($Probe);
-        const detached = Anchor.method;
-        if (detached !== Anchor.method)
-          findings.push(probe('`Static` does not keep method identity stable across reads'));
-        if (detached() !== Anchor)
-          findings.push(probe('`Static` does not bind static methods to the receiving class'));
-        const first = Anchor.$cache;
-        if (first !== Anchor.$cache || cacheRuns !== 1)
-          findings.push(probe('`Static` does not cache a dollar getter once per receiver'));
-        class Sub extends Anchor {}
-        const subCache = Sub.$cache;
-        if (subCache === first || subCache.receiver !== Sub || cacheRuns !== 2)
-          findings.push(probe('`Static` lets a parent dollar-cache shadow a subclass receiver'));
-        if (Sub.method() !== Sub)
-          findings.push(probe('`Static` binds a subclass method to the parent'));
-        return findings;
-      }
-    );
   }
 
   static get a_shared_store_is_a_static_readonly_field(): CheckStandard.StandardCheck {
@@ -665,7 +644,7 @@ class $CheckStandard {
                 this.a_shared_store_is_a_static_readonly_field,
                 unit,
                 this.lineOf(unit, member),
-                `static \`${this.memberName(member)}\` constructs another namespace's class at module load — hold it in \`new LazyShared(() => …)\``
+                `static \`${this.memberName(member)}\` constructs another namespace's class at module load — hold it in \`new LazyShared(() => …)\`, from \`ivue/extras\``
               )
             );
         }
@@ -674,8 +653,8 @@ class $CheckStandard {
     });
   }
 
-  static get a_derived_static_getter_is_lower_camel_case(): CheckStandard.StandardCheck {
-    return this.defineCheck('a_derived_static_getter_is_lower_camel_case', (context) => {
+  static get an_uncached_derived_static_getter_is_lower_camel_case(): CheckStandard.StandardCheck {
+    return this.defineCheck('an_uncached_derived_static_getter_is_lower_camel_case', (context) => {
       const findings: CheckStandard.Finding[] = [];
       const isLiteral = (expression: ts.Expression): boolean => {
         if (
@@ -719,6 +698,8 @@ class $CheckStandard {
             continue;
           const name = this.memberName(member);
           if (!/^[A-Z][A-Z0-9_]*$/.test(name) || !name.includes('_')) continue;
+          // worked out once and kept: a constant, whatever it is made of
+          if (this.isCachedGetter(member)) continue;
           const returned = member.body.statements.find(ts.isReturnStatement)?.expression;
           if (returned && isLiteral(returned)) continue;
           const camel = name
@@ -726,10 +707,10 @@ class $CheckStandard {
             .replace(/_(\w)/g, (whole, letter: string) => letter.toUpperCase());
           findings.push(
             this.finding(
-              this.a_derived_static_getter_is_lower_camel_case,
+              this.an_uncached_derived_static_getter_is_lower_camel_case,
               unit,
               this.lineOf(unit, member),
-              `static get ${name}() derives its value — a derived getter is lowerCamel (\`${camel}\`); SCREAMING_SNAKE is for tunable constants: literals, or other SCREAMING constants composed`
+              `static get ${name}() derives its value anew at each read — keep it with \`@cached static get ${name}()\`, or name it lowerCamel (\`${camel}\`); SCREAMING_SNAKE is for constants: literals, other SCREAMING constants composed, or what \`@cached\` keeps`
             )
           );
         }
@@ -883,8 +864,8 @@ class $CheckStandard {
     );
   }
 
-  static get a_composable_is_injected_by_a_one_call_dollar_getter(): CheckStandard.StandardCheck {
-    return this.defineCheck('a_composable_is_injected_by_a_one_call_dollar_getter', (context) => {
+  static get a_composable_is_injected_by_a_one_call_cached_getter(): CheckStandard.StandardCheck {
+    return this.defineCheck('a_composable_is_injected_by_a_one_call_cached_getter', (context) => {
       const findings: CheckStandard.Finding[] = [];
       for (const unit of context.sources) {
         const classFile = this.classFileOf(unit);
@@ -899,38 +880,73 @@ class $CheckStandard {
           )
             findings.push(
               this.finding(
-                this.a_composable_is_injected_by_a_one_call_dollar_getter,
+                this.a_composable_is_injected_by_a_one_call_cached_getter,
                 unit,
                 this.lineOf(unit, member),
-                `\`${this.memberName(member)} = ${member.initializer.expression.text}()\` runs at construction — inject it as \`protected get $${this.memberName(member)}() { return ${member.initializer.expression.text}() }\``
+                `\`${this.memberName(member)} = ${member.initializer.expression.text}()\` runs at construction — inject it as \`@cached protected get ${this.memberName(member)}() { return ${member.initializer.expression.text}() }\``
               )
             );
-          // Instance dollar getters only: a STATIC `$` getter is Static()'s compute-once cache
-          // (a class's `$kit`, a fixture table), built from as many statements as it needs.
           if (
-            ts.isGetAccessorDeclaration(member) &&
-            !this.isStaticMember(member) &&
-            this.memberName(member).startsWith('$') &&
-            member.body
-          ) {
-            const statements = member.body.statements;
-            const single =
-              statements.length === 1 &&
-              ts.isReturnStatement(statements[0]) &&
-              !!statements[0].expression &&
-              (ts.isCallExpression(statements[0].expression) ||
-                ts.isNewExpression(statements[0].expression) ||
-                ts.isPropertyAccessExpression(statements[0].expression));
-            if (!single)
-              findings.push(
-                this.finding(
-                  this.a_composable_is_injected_by_a_one_call_dollar_getter,
-                  unit,
-                  this.lineOf(unit, member),
-                  `\`get ${this.memberName(member)}()\` does more than one call — a dollar getter creates its singleton and nothing else`
-                )
-              );
-          }
+            !ts.isGetAccessorDeclaration(member) ||
+            this.isStaticMember(member) ||
+            !this.composableCallOf(member)
+          )
+            continue;
+          // a composable that hands out one ref is state: the engine keeps the ref,
+          // and the declared Ref type is how the author says so
+          if (!this.isCachedGetter(member) && !(member.type && this.isRefTypeNode(member.type)))
+            findings.push(
+              this.finding(
+                this.a_composable_is_injected_by_a_one_call_cached_getter,
+                unit,
+                this.lineOf(unit, member),
+                `\`get ${this.memberName(member)}()\` calls its composable at every read — keep what it returns: \`@cached get ${this.memberName(member)}()\` (one that returns a single ref is state: declare the \`Ref\` type)`
+              )
+            );
+          const statements = member.body!.statements;
+          if (statements.length !== 1 || !ts.isReturnStatement(statements[0]))
+            findings.push(
+              this.finding(
+                this.a_composable_is_injected_by_a_one_call_cached_getter,
+                unit,
+                this.lineOf(unit, member),
+                `\`get ${this.memberName(member)}()\` does more than one call — the getter of a composable returns what the composable returns and nothing else`
+              )
+            );
+        }
+      }
+      return findings;
+    });
+  }
+
+  static get a_composable_that_injects_is_read_in_the_constructor(): CheckStandard.StandardCheck {
+    return this.defineCheck('a_composable_that_injects_is_read_in_the_constructor', (context) => {
+      const findings: CheckStandard.Finding[] = [];
+      for (const unit of context.sources) {
+        const classFile = this.classFileOf(unit);
+        if (!classFile) continue;
+        const readInConstructor = this.constructorReads(classFile.rawClass);
+        for (const member of classFile.rawClass.members) {
+          if (
+            !ts.isGetAccessorDeclaration(member) ||
+            this.isStaticMember(member) ||
+            !this.isCachedGetter(member)
+          )
+            continue;
+          const called = this.composableCallOf(member);
+          const name = this.memberName(member);
+          if (!called || !this.INJECTING_CALLS.has(called) || readInConstructor.has(name)) continue;
+          // an override of a getter the parent's constructor reads is read there
+          if (ts.getModifiers(member)?.some((it) => it.kind === ts.SyntaxKind.OverrideKeyword))
+            continue;
+          findings.push(
+            this.finding(
+              this.a_composable_that_injects_is_read_in_the_constructor,
+              unit,
+              this.lineOf(unit, member),
+              `\`${called}()\` asks Vue who is being set up, and a first read from a click comes too late — read it once in the constructor: \`void this.${name};\``
+            )
+          );
         }
       }
       return findings;
@@ -1348,7 +1364,7 @@ class $CheckStandard {
         for (const construction of this.modelConstructions(component))
           componentScoped.add(construction.namespace);
       // A class constructed INSIDE a component-scoped class (its constructor
-      // or a `$`-getter touched there) shares that component's lifetime —
+      // or a `@cached` getter touched there) shares that component's lifetime —
       // the host is the seam; close over hosts to a fixpoint.
       const constructedInside = new Map<string, Set<string>>();
       const constructedElsewhere = new Set<string>();
@@ -1552,7 +1568,7 @@ class $CheckStandard {
                 this.a_store_is_used_lazily_and_swapped_at_the_class_slot,
                 unit,
                 this.lineOf(unit, node),
-                `\`${node.getText(unit.ast)}\` constructs a singleton at module load — publish it behind \`use()\` (\`singleton ??= new Class()\`) so it constructs on first touch and tests can swap the \`Class\` slot first`
+                `\`${node.getText(unit.ast)}\` constructs a singleton at module load — keep it in the store, \`@cached protected static get shared()\`, behind \`static use()\`, so it constructs on first touch and tests can swap the \`Class\` slot first`
               )
             );
           if (ts.isParameter(node) && node.type && ts.isConstructorDeclaration(node.parent)) {
@@ -1568,7 +1584,7 @@ class $CheckStandard {
                   this.a_store_is_used_lazily_and_swapped_at_the_class_slot,
                   unit,
                   this.lineOf(unit, node),
-                  `constructor takes the shared model \`${node.name.text}: ${tail.namespace}.${tail.member}\` — reach for it with \`protected get $${node.name.text}() { return ${tail.namespace}.use() }\``
+                  `constructor takes the shared model \`${node.name.text}: ${tail.namespace}.${tail.member}\` — reach for it with \`@cached protected get ${node.name.text}() { return ${tail.namespace}.Class.use(); }\``
                 )
               );
           }
@@ -1598,7 +1614,7 @@ class $CheckStandard {
                   this.a_store_is_used_lazily_and_swapped_at_the_class_slot,
                   component,
                   this.componentLine(component, member),
-                  `prop \`${member.name.text}: ${tail.namespace}.${tail.member}\` drills a shared model — a store is reached with \`${tail.namespace}.use()\`, never passed down`
+                  `prop \`${member.name.text}: ${tail.namespace}.${tail.member}\` drills a shared model — a store is reached with \`${tail.namespace}.Class.use()\`, never passed down`
                 )
               );
           }
@@ -1888,15 +1904,16 @@ class $CheckStandard {
       this.the_namespace_holds_identity_and_types_only,
       this.behavior_lives_on_the_prototype_not_in_fields,
       this.construction_goes_through_the_namespace_class_slot,
-      this.the_anchor_is_static_only_when_statics_exist,
-      this.static_binds_methods_and_caches_dollar_getters_per_receiver,
+      this.a_class_is_published_without_static,
+      this.a_kept_value_is_a_cached_getter_not_a_dollar_name,
       this.a_shared_store_is_a_static_readonly_field,
-      this.a_derived_static_getter_is_lower_camel_case,
+      this.an_uncached_derived_static_getter_is_lower_camel_case,
       this.static_reads_go_through_self_not_the_base_class,
       this.mutable_state_is_a_ref_returning_getter,
       this.a_ref_is_read_and_written_through_value,
       this.a_derivation_is_a_plain_getter_unless_computed_is_justified,
-      this.a_composable_is_injected_by_a_one_call_dollar_getter,
+      this.a_composable_is_injected_by_a_one_call_cached_getter,
+      this.a_composable_that_injects_is_read_in_the_constructor,
       this.instance_types_only_unwrapping_surfaces,
       this.a_component_has_one_model_owner,
       this.script_setup_is_wiring_only,
@@ -1921,10 +1938,10 @@ class $CheckStandard {
     return new Set(this.checks.map((entry) => entry.name));
   }
 
-  /** Default severity rulings — a house gate ships its team's here
-   * ({ check_name: 'error' | 'warn' | 'off' }). 'error' is the default for
-   * every check, so listing a check at 'error' is an explicit no-op — a
-   * menu entry waiting to be flipped. The programmatic warnChecks /
+  /** Severity rulings — a house gate ships its team's here
+   * ({ check_name: 'error' | 'warn' | 'off' }). A check that isn't listed
+   * keeps the severity it was defined with: 'error', but for a notice of
+   * something deprecated, which is 'warn'. The programmatic warnChecks /
    * offChecks options override per run. */
   static get severities(): Readonly<Record<string, 'error' | 'warn' | 'off'>> {
     return {};
@@ -1932,8 +1949,8 @@ class $CheckStandard {
 
   // shared proof fixtures, assembled once per receiver (grammar tokens
   // interpolated at runtime so scanners never read them as this file's own)
-  static get $fixtures() {
-    const grammar = this.$grammar;
+  @cached static get FIXTURES() {
+    const grammar = this.GRAMMAR;
     const validClass = `import { ref, watch } from 'vue';
 import { Reactive } from 'ivue';
 
@@ -2010,10 +2027,10 @@ defineExpose(box as Box.Instance);
   <button @click="box.grow()">grow</button>
 </template>
 `;
-    const staticClass = `import { Static } from 'ivue/extras';
+    const staticClass = `import { cached } from 'ivue/extras';
 
 class $Clock {
-  static get $zone() {
+  @cached static get ZONE() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
   }
 
@@ -2023,17 +2040,14 @@ class $Clock {
 }
 
 export namespace Clock {
-  export const $Class = Static($Clock);
+  export const $Class = $Clock;
   export let Class = $Class;
 }
 `;
     const selfClass = (reads: string) => `import { Reactive } from 'ivue';
-import { Static } from 'ivue/extras';
 
 class $Tooltip {
-  static get DELAY_MS() {
-    return 200;
-  }
+  static readonly DELAY_MS: number = 200;
 
   get self() {
     return this.constructor as typeof $Tooltip;
@@ -2045,7 +2059,37 @@ class $Tooltip {
 }
 
 export namespace Tooltip {
-  export const $Class = Static($Tooltip);
+  export const $Class = $Tooltip;
+  export let Class = Reactive($Class);
+  export type Instance = typeof Class.Instance;
+}
+`;
+    const storeClass = (watchCall: string, dispose: string) => `import { ref, watch } from 'vue';
+import { cached, Reactive } from 'ivue';
+
+class $Session {
+  @cached protected static get shared(): Session.Instance {
+    return new Session.Class();
+  }
+  static use(): Session.Instance {
+    return this.shared;
+  }
+
+  constructor() {
+    ${watchCall}(() => this.user.value, (user) => this.onUser(user));
+  }
+
+  get user() {
+    return ref<string | null>(null);
+  }
+
+  onUser(user: string | null) {
+    return user;
+  }
+${dispose}}
+
+export namespace Session {
+  export const $Class = $Session;
   export let Class = Reactive($Class);
   export type Instance = typeof Class.Instance;
 }
@@ -2108,6 +2152,7 @@ export namespace Scroller {
       validSfc,
       staticClass,
       selfClass,
+      storeClass,
       keyedClass,
       genericClass,
       demoContract
@@ -2117,8 +2162,8 @@ export namespace Scroller {
   /** The constitution: every check's claim, impossibility, and both
    * permanent proof arms — per receiver, extended alongside `checks`. */
   static get proofs(): Readonly<Record<string, CheckStandard.CheckProof>> {
-    const fixture = this.$fixtures;
-    const grammar = this.$grammar;
+    const fixture = this.FIXTURES;
+    const grammar = this.GRAMMAR;
     const contractName = `demo${grammar.CONTRACT_SUFFIX}`;
     const box = { 'src/Box.ts': fixture.validClass };
     const boxAndTest = { ...box, 'src/Box.test.ts': fixture.validTest };
@@ -2180,7 +2225,7 @@ export namespace Scroller {
             files: {
               ...box,
               'src/Format.ts':
-                "import { Static } from 'ivue/extras';\n\nclass $Format {\n  static orDash(value: string | null) {\n    return value ?? '—';\n  }\n}\n\nexport namespace Format {\n  export const $Class = Static($Format);\n  export let Class = $Class;\n}\n",
+                "class $Format {\n  static orDash(value: string | null) {\n    return value ?? '—';\n  }\n}\n\nexport namespace Format {\n  export const $Class = $Format;\n  export let Class = $Class;\n}\n",
               'src/Store.ts':
                 'class $Store {\n  private readonly rows: string[] = [];\n\n  save(row: string) {\n    this.rows.push(row);\n  }\n}\n\nexport namespace Store {\n  export const $Class = $Store;\n  export let Class = $Class;\n}\n'
             }
@@ -2345,54 +2390,70 @@ export namespace Scroller {
           }
         ]
       },
-      the_anchor_is_static_only_when_statics_exist: {
+      a_class_is_published_without_static: {
         claim:
-          'If a class declares static members, then its anchor is Static of the raw class, and if it declares none, then its anchor is the raw class itself',
-        impossibility:
-          'a file breaking the_anchor_is_static_only_when_statics_exist passes the gate',
+          'If a class is published through Static, then the gate gives notice of it and of what takes its place, and refuses nothing',
+        impossibility: 'a file breaking a_class_is_published_without_static passes unmentioned',
         red: [
           {
             files: {
-              'src/Clock.ts': fixture.staticClass.replace(
-                'export const $Class = Static($Clock);',
-                'export const $Class = $Clock;'
-              ),
+              'src/Clock.ts': fixture.staticClass
+                .replace("import { cached }", "import { cached, Static }")
+                .replace('export const $Class = $Clock;', 'export const $Class = Static($Clock);')
+            },
+            expectFindings: [/`Static\(\)` is deprecated/],
+            expectCount: 1
+          }
+        ],
+        green: [
+          { files: { 'src/Clock.ts': fixture.staticClass, ...box } },
+          // a notice: the same file is reported and passes
+          {
+            files: {
+              'src/Clock.ts': fixture.staticClass
+                .replace("import { cached }", "import { cached, Static }")
+                .replace('export const $Class = $Clock;', 'export const $Class = Static($Clock);')
+            },
+            options: { warnChecks: [] },
+            expectWarnings: [/`Static\(\)` is deprecated/]
+          }
+        ]
+      },
+      a_kept_value_is_a_cached_getter_not_a_dollar_name: {
+        claim:
+          'If a getter keeps what it returns, then it says so by cached, and a name that begins with a dollar is refused, on an instance of a Reactive class and on a class no Static wraps',
+        impossibility:
+          'a file breaking a_kept_value_is_a_cached_getter_not_a_dollar_name passes the gate',
+        red: [
+          {
+            files: {
               'src/Box.ts': fixture.validClass
                 .replace(
-                  "import { Reactive } from 'ivue';",
-                  "import { Reactive } from 'ivue';\nimport { Static } from 'ivue/extras';"
+                  '  get height() {',
+                  '  protected get $project() {\n    return useProjectStore();\n  }\n\n  get height() {'
                 )
-                .replace('export const $Class = $Box;', 'export const $Class = Static($Box);')
+                .replace(
+                  "import { ref, watch } from 'vue';",
+                  "import { ref, watch } from 'vue';\nimport { useProjectStore } from './stores';"
+                ),
+              'src/Clock.ts': fixture.staticClass.replace('@cached static get ZONE', 'static get $zone')
             },
+            expectFindings: [/`@cached get project\(\)`/, /`@cached static get zone\(\)`/],
             expectCount: 2
           }
         ],
-        green: [{ files: { 'src/Clock.ts': fixture.staticClass, ...box } }]
-      },
-      static_binds_methods_and_caches_dollar_getters_per_receiver: {
-        claim:
-          "If the consumer's Static transforms a class, then its static methods are bound with stable identity and its dollar getters run once per receiver class",
-        impossibility:
-          'a file breaking static_binds_methods_and_caches_dollar_getters_per_receiver passes the gate',
-        red: [
+        green: [
+          { files: { 'src/Clock.ts': fixture.staticClass, ...box } },
+          // `Static()` still keeps a static `$` getter: the notice of `Static()` speaks of it
           {
-            files: box,
-            options: {
-              staticImplementation: (<Class>(targetClass: Class) =>
-                targetClass) as CheckStandard.StaticTransform
-            },
-            expectFindings: [
-              /does not bind static methods/,
-              /does not cache a dollar getter once per receiver/
-            ]
-          },
-          {
-            files: box,
-            options: { staticImplementation: null },
-            expectFindings: [/could not be loaded/]
+            files: {
+              'src/Clock.ts': fixture.staticClass
+                .replace("import { cached }", "import { Static }")
+                .replace('@cached static get ZONE', 'static get $zone')
+                .replace('export const $Class = $Clock;', 'export const $Class = Static($Clock);')
+            }
           }
-        ],
-        green: [{ files: box }]
+        ]
       },
       a_shared_store_is_a_static_readonly_field: {
         claim:
@@ -2403,7 +2464,7 @@ export namespace Scroller {
             files: {
               ...box,
               'src/Registry.ts':
-                "import { Static } from 'ivue/extras';\nimport { Box } from './Box';\n\nclass $Registry {\n  static formatters = new Map<string, Intl.DateTimeFormat>();\n  static readonly defaultBox = new Box.Class({ width: 1 });\n}\n\nexport namespace Registry {\n  export const $Class = Static($Registry);\n  export let Class = $Class;\n}\n"
+                "import { Box } from './Box';\n\nclass $Registry {\n  static formatters = new Map<string, Intl.DateTimeFormat>();\n  static readonly defaultBox = new Box.Class({ width: 1 });\n}\n\nexport namespace Registry {\n  export const $Class = $Registry;\n  export let Class = $Class;\n}\n"
             },
             expectFindings: [
               /mutable shared store/,
@@ -2416,26 +2477,26 @@ export namespace Scroller {
             files: {
               ...box,
               'src/Registry.ts':
-                "import { LazyShared, Static } from 'ivue/extras';\nimport { Box } from './Box';\n\nclass $Registry {\n  static readonly formatters = new Map<string, Intl.DateTimeFormat>();\n  static readonly sharedBox = new LazyShared(() => new Box.Class({ width: 1 }));\n}\n\nexport namespace Registry {\n  export const $Class = Static($Registry);\n  export let Class = $Class;\n}\n"
+                "import { LazyShared } from 'ivue/extras';\nimport { Box } from './Box';\n\nclass $Registry {\n  static readonly formatters = new Map<string, Intl.DateTimeFormat>();\n  static readonly sharedBox = new LazyShared(() => new Box.Class({ width: 1 }));\n}\n\nexport namespace Registry {\n  export const $Class = $Registry;\n  export let Class = $Class;\n}\n"
             }
           }
         ]
       },
-      a_derived_static_getter_is_lower_camel_case: {
+      an_uncached_derived_static_getter_is_lower_camel_case: {
         claim:
-          'If a static getter derives its value from other members or classes, then its name is lowerCamel, and SCREAMING_SNAKE remains for tunable constants: literals, or other SCREAMING constants composed',
+          'If a static getter derives its value from other members or classes anew at each read, then its name is lowerCamel, and SCREAMING_SNAKE remains for constants: literals, other SCREAMING constants composed, or what cached keeps',
         impossibility:
-          'a file breaking a_derived_static_getter_is_lower_camel_case passes the gate',
+          'a file breaking an_uncached_derived_static_getter_is_lower_camel_case passes the gate',
         red: [
           {
             files: {
               'src/Clock.ts': fixture.staticClass.replace(
                 '  static now() {',
-                '  static get SCAN_LIMIT_HOURS() {\n    return Number(this.$zone.length) * 24;\n  }\n\n  static now() {'
+                '  static get SCAN_LIMIT_HOURS() {\n    return Number(this.ZONE.length) * 24;\n  }\n\n  static now() {'
               )
             },
             expectFindings: [
-              /derives its value — a derived getter is lowerCamel \(`scanLimitHours`\)/
+              /derives its value anew at each read .*`@cached static get SCAN_LIMIT_HOURS\(\)`.*lowerCamel \(`scanLimitHours`\)/
             ]
           }
         ],
@@ -2444,7 +2505,7 @@ export namespace Scroller {
             files: {
               'src/Clock.ts': fixture.staticClass.replace(
                 '  static now() {',
-                '  static get RETRY_LIMIT() {\n    return 3;\n  }\n\n  static get EMAIL_PATTERN() {\n    return /a+b/;\n  }\n\n  static get KNOBS() {\n    return { retries: this.RETRY_LIMIT, pattern: Clock.Class.EMAIL_PATTERN };\n  }\n\n  static get scanLimitHours() {\n    return Number(this.$zone.length) * 24;\n  }\n\n  static now() {'
+                '  static get RETRY_LIMIT() {\n    return 3;\n  }\n\n  static get EMAIL_PATTERN() {\n    return /a+b/;\n  }\n\n  static get KNOBS() {\n    return { retries: this.RETRY_LIMIT, pattern: Clock.Class.EMAIL_PATTERN };\n  }\n\n  static get scanLimitHours() {\n    return Number(this.ZONE.length) * 24;\n  }\n\n  @cached static get SCAN_LIMIT_HOURS() {\n    return Number(this.ZONE.length) * 24;\n  }\n\n  static now() {'
               )
             }
           }
@@ -2572,25 +2633,30 @@ export namespace Scroller {
           }
         ]
       },
-      a_composable_is_injected_by_a_one_call_dollar_getter: {
+      a_composable_is_injected_by_a_one_call_cached_getter: {
         claim:
-          'If a class uses a composable or store, then a dollar getter returns the one call, never an eager field',
+          'If a class uses a composable or store, then a cached getter returns the one call, never an eager field and never a getter that calls it anew at each read',
         impossibility:
-          'a file breaking a_composable_is_injected_by_a_one_call_dollar_getter passes the gate',
+          'a file breaking a_composable_is_injected_by_a_one_call_cached_getter passes the gate',
         red: [
           {
             files: {
               'src/Box.ts': fixture.validClass
                 .replace(
                   '  get height() {',
-                  '  mouse = useMouse();\n\n  private get $project() {\n    const store = useProjectStore();\n    store.warm();\n    return store;\n  }\n\n  get height() {'
+                  '  mouse = useMouse();\n\n  get scroll() {\n    return useScroll();\n  }\n\n  @cached protected get project() {\n    const store = useProjectStore();\n    store.warm();\n    return store;\n  }\n\n  get height() {'
                 )
                 .replace(
-                  "import { ref, watch } from 'vue';",
-                  "import { ref, watch } from 'vue';\nimport { useMouse } from '@vueuse/core';\nimport { useProjectStore } from './stores';"
+                  "import { ref, watch } from 'vue';\nimport { Reactive } from 'ivue';",
+                  "import { ref, watch } from 'vue';\nimport { useMouse, useScroll } from '@vueuse/core';\nimport { cached, Reactive } from 'ivue';\nimport { useProjectStore } from './stores';"
                 )
             },
-            expectFindings: [/runs at construction/, /does more than one call/]
+            expectFindings: [
+              /runs at construction — inject it as `@cached protected get mouse\(\)/,
+              /`get scroll\(\)` calls its composable at every read/,
+              /`get project\(\)` does more than one call/
+            ],
+            expectCount: 3
           }
         ],
         green: [
@@ -2599,21 +2665,78 @@ export namespace Scroller {
               'src/Box.ts': fixture.validClass
                 .replace(
                   '  get height() {',
-                  '  private get $project() {\n    return useProjectStore();\n  }\n\n  get height() {'
+                  '  @cached protected get project() {\n    return useProjectStore();\n  }\n\n  // a composable that hands out one ref is state\n  get isDark(): Ref<boolean> {\n    return useDark();\n  }\n\n  get height() {'
                 )
                 .replace(
-                  "import { ref, watch } from 'vue';",
-                  "import { ref, watch } from 'vue';\nimport { useProjectStore } from './stores';"
+                  "import { ref, watch } from 'vue';\nimport { Reactive } from 'ivue';",
+                  "import { ref, watch, type Ref } from 'vue';\nimport { useDark } from '@vueuse/core';\nimport { cached, Reactive } from 'ivue';\nimport { useProjectStore } from './stores';"
                 )
             }
           },
-          // a STATIC `$` getter is a compute-once cache, free to build its value in several statements
+          // with no build a browser reads no `@`: the value goes through `cached()`
+          {
+            files: {
+              'src/Box.ts': fixture.validClass
+                .replace(
+                  '  get height() {',
+                  '  get project() {\n    return cached(useProjectStore());\n  }\n\n  get height() {'
+                )
+                .replace(
+                  "import { Reactive } from 'ivue';",
+                  "import { cached, Reactive } from 'ivue';\nimport { useProjectStore } from './stores';"
+                )
+            }
+          },
+          // a static one is a value of the class, built in as many statements as it needs
           {
             files: {
               'src/Clock.ts': fixture.staticClass.replace(
                 '    return Intl.DateTimeFormat().resolvedOptions().timeZone;',
                 '    const options = Intl.DateTimeFormat().resolvedOptions();\n    return options.timeZone;'
               )
+            }
+          }
+        ]
+      },
+      a_composable_that_injects_is_read_in_the_constructor: {
+        claim:
+          'If a cached getter returns a composable that asks Vue who is being set up, then the constructor reads it once',
+        impossibility:
+          'a file breaking a_composable_that_injects_is_read_in_the_constructor passes the gate',
+        red: [
+          {
+            files: {
+              'src/Box.ts': fixture.validClass
+                .replace(
+                  '  get height() {',
+                  '  @cached protected get quasar() {\n    return useQuasar();\n  }\n\n  // read by a callback, which runs too late\n  @cached protected get router() {\n    return useRouter();\n  }\n\n  get height() {'
+                )
+                .replace(
+                  '(newHeight, oldHeight) => this.onResize(newHeight, oldHeight),',
+                  '() => this.router.back(),'
+                )
+                .replace(
+                  "import { Reactive } from 'ivue';",
+                  "import { useQuasar } from 'quasar';\nimport { useRouter } from 'vue-router';\nimport { cached, Reactive } from 'ivue';"
+                )
+            },
+            expectFindings: [/`void this\.quasar;`/, /`void this\.router;`/],
+            expectCount: 2
+          }
+        ],
+        green: [
+          {
+            files: {
+              'src/Box.ts': fixture.validClass
+                .replace('    watch(\n', '    void this.quasar;\n    watch(\n')
+                .replace(
+                  '  get height() {',
+                  '  @cached protected get quasar() {\n    return useQuasar();\n  }\n\n  // asks Vue nothing\n  @cached protected get mouse() {\n    return useMouse();\n  }\n\n  get height() {'
+                )
+                .replace(
+                  "import { Reactive } from 'ivue';",
+                  "import { useMouse } from '@vueuse/core';\nimport { useQuasar } from 'quasar';\nimport { cached, Reactive } from 'ivue';"
+                )
             }
           }
         ]
@@ -2850,8 +2973,7 @@ export namespace Scroller {
                 '    this.$watch(\n      () => this.height.value,'
               ),
               'src/Box.vue': fixture.validSfc,
-              'src/Session.ts':
-                "import { ref, watch } from 'vue';\nimport { Reactive } from 'ivue';\n\nclass $Session {\n  constructor() {\n    watch(() => this.user.value, (user) => this.onUser(user));\n  }\n\n  get user() {\n    return ref<string | null>(null);\n  }\n\n  onUser(user: string | null) {\n    return user;\n  }\n}\n\nexport namespace Session {\n  export const $Class = $Session;\n  export let Class = Reactive($Class);\n  export type Instance = typeof Class.Instance;\n\n  let singleton: Instance | null = null;\n  export function use(): Instance {\n    return (singleton ??= new Class());\n  }\n}\n"
+              'src/Session.ts': fixture.storeClass('watch', '')
             },
             expectFindings: [
               /constructed in a component's setup but uses `this\.\$watch`/,
@@ -2879,7 +3001,7 @@ export namespace Scroller {
             files: {
               ...box,
               'src/Host.ts':
-                "import { Reactive } from 'ivue';\nimport { Box } from './Box';\n\nclass $Host {\n  constructor() {\n    void this.$box;\n  }\n\n  protected get $box() {\n    return new Box.Class({ width: 2 });\n  }\n}\n\nexport namespace Host {\n  export const $Class = $Host;\n  export let Class = Reactive($Class);\n  export type Instance = typeof Class.Instance;\n}\n",
+                "import { cached, Reactive } from 'ivue';\nimport { Box } from './Box';\n\nclass $Host {\n  constructor() {\n    void this.box;\n  }\n\n  @cached protected get box() {\n    return new Box.Class({ width: 2 });\n  }\n}\n\nexport namespace Host {\n  export const $Class = $Host;\n  export let Class = Reactive($Class);\n  export type Instance = typeof Class.Instance;\n}\n",
               'src/Host.vue':
                 '<script setup lang="ts">\nimport { Host } from \'./Host\';\n\nconst host = new Host.Class();\n\ndefineExpose(host as Host.Instance);\n</script>\n\n<template>\n  <div />\n</template>\n'
             }
@@ -2888,8 +3010,10 @@ export namespace Scroller {
             files: {
               ...box,
               'src/Box.vue': fixture.validSfc,
-              'src/Session.ts':
-                "import { ref } from 'vue';\nimport { Reactive } from 'ivue';\n\nclass $Session {\n  constructor() {\n    this.$watch(() => this.user.value, (user) => this.onUser(user));\n  }\n\n  get user() {\n    return ref<string | null>(null);\n  }\n\n  onUser(user: string | null) {\n    return user;\n  }\n\n  dispose() {\n    this.$stopEffects();\n  }\n}\n\nexport namespace Session {\n  export const $Class = $Session;\n  export let Class = Reactive($Class);\n  export type Instance = typeof Class.Instance;\n\n  let singleton: Instance | null = null;\n  export function use(): Instance {\n    return (singleton ??= new Class());\n  }\n}\n"
+              'src/Session.ts': fixture.storeClass(
+                'this.$watch',
+                '\n  dispose() {\n    this.$stopEffects();\n  }\n'
+              )
             }
           }
         ]
@@ -2943,14 +3067,10 @@ export namespace Scroller {
         green: [
           {
             files: {
-              'src/Box.ts': fixture.validClass.replace(
-                '  export type Instance = typeof Class.Instance;\n}',
-                '  export type Instance = typeof Class.Instance;\n\n  let singleton: Instance | null = null;\n  export function use(): Instance {\n    return (singleton ??= new Class({ width: 1 }));\n  }\n}'
-              ),
-              'src/Box.vue': fixture.validSfc.replace(
-                'const box = new Box.Class(props);',
-                'const box = Box.use();'
-              )
+              ...box,
+              'src/Session.ts': fixture.storeClass('this.$watch', ''),
+              'src/Host.ts':
+                "import { cached, Reactive } from 'ivue';\nimport { Session } from './Session';\n\nclass $Host {\n  @cached protected get session() {\n    return Session.Class.use();\n  }\n}\n\nexport namespace Host {\n  export const $Class = $Host;\n  export let Class = Reactive($Class);\n  export type Instance = typeof Class.Instance;\n}\n"
             }
           }
         ]
@@ -3271,9 +3391,10 @@ export namespace Scroller {
 
   static defineCheck(
     name: string,
-    run: (context: CheckStandard.GateContext) => CheckStandard.Finding[]
+    run: (context: CheckStandard.GateContext) => CheckStandard.Finding[],
+    severity: 'error' | 'warn' = 'error'
   ): CheckStandard.StandardCheck {
-    return { name, enforced: true, run };
+    return { name, enforced: true, severity, run };
   }
 
   static finding(
@@ -3582,6 +3703,60 @@ export namespace Scroller {
       : '';
   }
 
+  /** `@cached`, or, where nothing compiles the `@`, a getter that returns through `cached()`. */
+  static isCachedGetter(member: ts.GetAccessorDeclaration): boolean {
+    const returned = member.body?.statements.find(ts.isReturnStatement)?.expression;
+    return (
+      !!ts
+        .getDecorators(member)
+        ?.some((it) => ts.isIdentifier(it.expression) && it.expression.text === 'cached') ||
+      (!!returned &&
+        ts.isCallExpression(returned) &&
+        ts.isIdentifier(returned.expression) &&
+        returned.expression.text === 'cached')
+    );
+  }
+
+  /** The composable a getter calls by its bare name, `useMouse()` or `inject()`; null when it calls none. */
+  static composableCallOf(member: ts.GetAccessorDeclaration): string | null {
+    let called: string | null = null;
+    if (member.body)
+      this.forEachDescendant(member.body, (node) => {
+        if (
+          !called &&
+          ts.isCallExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          (/^use[A-Z]/.test(node.expression.text) || this.INJECTING_CALLS.has(node.expression.text))
+        )
+          called = node.expression.text;
+      });
+    return called;
+  }
+
+  /** The members a constructor reads as it runs: `this.x`, or `const { x } = this`; not what a callback in it reads later. */
+  static constructorReads(rawClass: ts.ClassDeclaration): Set<string> {
+    const names = new Set<string>();
+    const visit = (node: ts.Node): void => {
+      if (this.isFunctionLike(node)) return;
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ThisKeyword
+      )
+        names.add(node.name.text);
+      if (
+        ts.isVariableDeclaration(node) &&
+        node.initializer?.kind === ts.SyntaxKind.ThisKeyword &&
+        ts.isObjectBindingPattern(node.name)
+      )
+        for (const element of node.name.elements)
+          names.add((element.propertyName ?? element.name).getText());
+      node.forEachChild(visit);
+    };
+    const body = rawClass.members.find(ts.isConstructorDeclaration)?.body;
+    if (body) visit(body);
+    return names;
+  }
+
   static isFunctionLike(node: ts.Node | undefined): boolean {
     return !!node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
   }
@@ -3658,7 +3833,7 @@ export namespace Scroller {
 
   /** Getter names of a class whose body returns a Ref factory call, or
    *  that declare a Ref return type — a FORWARDED cell (`get x(): Ref<number>
-   *  { return this.$mouse.x }`) is the same cell as its source, and the
+   *  { return this.mouse.x }`) is the same cell as its source, and the
    *  annotation is how the author says so. */
   static refGetterNames(rawClass: ts.ClassDeclaration): Set<string> {
     const names = new Set<string>();
@@ -3717,7 +3892,7 @@ export namespace Scroller {
   }
 
   static parseHeader(unit: CheckStandard.SourceUnit): CheckStandard.GeneratorHeader {
-    const grammar = this.$grammar;
+    const grammar = this.GRAMMAR;
     const text = unit.text;
     const header: CheckStandard.GeneratorHeader = {
       present: text.includes(grammar.GENERATOR),
@@ -3790,7 +3965,7 @@ export namespace Scroller {
     unit: CheckStandard.SourceUnit,
     header: CheckStandard.GeneratorHeader
   ): CheckStandard.ProofAnnotation[] {
-    const grammar = this.$grammar;
+    const grammar = this.GRAMMAR;
     const proofs: CheckStandard.ProofAnnotation[] = [];
     let pending: CheckStandard.ProofAnnotation[] = [];
     let documentationOpen = false;
@@ -3890,12 +4065,14 @@ export namespace Scroller {
   static resolveSeverities(options: CheckStandard.GateOptions): Map<string, 'warn' | 'off'> {
     const known = this.checkNames;
     const resolved = new Map<string, 'warn' | 'off'>();
+    for (const entry of this.checks) if (entry.severity === 'warn') resolved.set(entry.name, 'warn');
     for (const [name, severity] of Object.entries(this.severities)) {
       if (!known.has(name))
         throw new CheckStandard.GateUsageError(
           `severities: unknown check name "${name}" — --list names every check`
         );
-      if (severity !== 'error') resolved.set(name, severity);
+      if (severity === 'error') resolved.delete(name);
+      else resolved.set(name, severity);
     }
     for (const [flag, severity] of [
       ['--warn', 'warn'],
@@ -4036,8 +4213,7 @@ export namespace Scroller {
       sources,
       tests,
       components,
-      testGlobs: options.testGlobs,
-      staticImplementation: options.staticImplementation ?? null
+      testGlobs: options.testGlobs
     };
     const raw: CheckStandard.Finding[] = [];
     for (const entry of this.checks) {
@@ -4150,11 +4326,8 @@ export namespace Scroller {
               cwd: checkout,
               sourceRoots: ['src'],
               testGlobs: hasTests ? ['src/**/*.test.ts'] : [],
-              staticImplementation: Static,
               ...arm.options
             };
-            if (arm.options && 'staticImplementation' in arm.options)
-              gateOptions.staticImplementation = arm.options.staticImplementation ?? null;
             // Proofs establish what a check DETECTS; severity is only how a
             // detection is REPORTED. So unless this arm explicitly tests
             // severity (its options carry warnChecks/offChecks), a receiver's
@@ -4236,7 +4409,8 @@ export namespace Scroller {
     const HELP = `ivue Standard gate — checks class sources and test files against skills/ivue/SKILL.md
 
 usage:
-  ivue-standards-check --source-root <dir> [--source-root <dir>…]
+  ivue-standards-check <dir> [<dir>…]     each a source root, as --source-root <dir> is
+                 [--source-root <dir>…]
                  --test-glob '<glob>' [--test-glob '<glob>'…]
                  [--skip-list <path>]   a JSON array of { path, check, reason }
   ivue-standards-check --list                 print every check name and severity
@@ -4264,7 +4438,7 @@ name, duplicate or stale skip row). Paths in findings are relative to the cwd.`;
             throw new CheckStandard.GateUsageError('--list takes no other arguments');
           for (const entry of this.checks) {
             const severity = this.severities[entry.name];
-            const label = !entry.enforced ? 'not yet' : (severity ?? 'error');
+            const label = !entry.enforced ? 'not yet' : (severity ?? entry.severity ?? 'error');
             console.log(`${label.padEnd(11)} ${entry.name}`);
           }
           return 0;
@@ -4284,6 +4458,7 @@ name, duplicate or stale skip row). Paths in findings are relative to the cwd.`;
         } else if (argument === '--source-root') sourceRoots.push(value());
         else if (argument === '--test-glob') testGlobs.push(value());
         else if (argument === '--skip-list') skipListPath = value();
+        else if (!argument.startsWith('-')) sourceRoots.push(argument);
         else throw new CheckStandard.GateUsageError(`unknown argument: ${argument}`);
       } catch (error) {
         console.error(`ivue-standards-check: ${(error as Error).message}`);
@@ -4296,8 +4471,7 @@ name, duplicate or stale skip row). Paths in findings are relative to the cwd.`;
         cwd,
         sourceRoots,
         testGlobs,
-        skipListPath,
-        staticImplementation: Static
+        skipListPath
       });
     } catch (error) {
       if (error instanceof CheckStandard.GateUsageError) {
@@ -4325,7 +4499,7 @@ name, duplicate or stale skip row). Paths in findings are relative to the cwd.`;
 }
 
 export namespace CheckStandard {
-  export const $Class = Static($CheckStandard);
+  export const $Class = $CheckStandard;
   export let Class = $Class;
 
   /* Types — the gate's public vocabulary, one seam */
@@ -4336,10 +4510,6 @@ export namespace CheckStandard {
     line: number;
     message: string;
   }
-
-  export type StaticTransform = <Class extends new (...arguments_: any[]) => any>(
-    targetClass: Class
-  ) => Class;
 
   export interface GateOptions {
     cwd: string;
@@ -4352,8 +4522,6 @@ export namespace CheckStandard {
     warnChecks?: string[];
     /** … or disabled — not executed, announced in the summary */
     offChecks?: string[];
-    /** the `Static` used by the runtime probe; defaults to this package's own */
-    staticImplementation?: StaticTransform | null;
   }
 
   export interface GateResult {
@@ -4374,6 +4542,8 @@ export namespace CheckStandard {
     name: string;
     /** false = registered in the manifest but not enforced yet; the report says so. */
     enforced: boolean;
+    /** What it is before any ruling: 'warn' is a notice, reported and never blocking. */
+    severity?: 'error' | 'warn';
     run(context: GateContext): Finding[];
   }
 
@@ -4383,7 +4553,7 @@ export namespace CheckStandard {
     files: Record<string, string>;
     /** package.json for the fixture checkout (default: an ivue consumer) */
     manifest?: Record<string, unknown>;
-    /** GateOptions overrides for this arm (e.g. a broken staticImplementation) */
+    /** GateOptions overrides for this arm (e.g. severity overrides) */
     options?: Partial<GateOptions>;
     /** red arms: each pattern must match at least one of the check's findings */
     expectFindings?: (RegExp | string)[];
@@ -4448,7 +4618,6 @@ export namespace CheckStandard {
     tests: SourceUnit[];
     components: ComponentUnit[];
     testGlobs: string[];
-    staticImplementation: StaticTransform | null;
   }
 
   export interface ClassFile {
@@ -4510,18 +4679,23 @@ export namespace CheckStandard {
 
   export function bootstrapCli(gate: { main(argv: string[]): Promise<number> }): void {
     const cliArguments = process.argv.slice(2);
+    // under vite-node whatever follows the script is meant for a gate: a bare
+    // folder is a source root, and a mistyped one is answered, never a silent pass
+    const isViteNode = /^vite-node/.test(basename(process.argv[1] ?? ''));
     const invokedAsCli =
       !process.env.VITEST &&
-      cliArguments.some((argument) =>
-        [
-          '--source-root',
-          '--test-glob',
-          '--skip-list',
-          '--list',
-          '--prove',
-          '--help',
-          '-h'
-        ].includes(argument)
+      cliArguments.some(
+        (argument) =>
+          isViteNode ||
+          [
+            '--source-root',
+            '--test-glob',
+            '--skip-list',
+            '--list',
+            '--prove',
+            '--help',
+            '-h'
+          ].includes(argument)
       );
     if (!invokedAsCli) return;
     const isFirstRegistration = selectedCliGate === null;

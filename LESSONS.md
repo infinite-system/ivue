@@ -1888,3 +1888,12 @@ and the scroll flight read as native parity on the Galaxy at 60 Hz and
 the iPhone at 120 Hz — the reading that marked the six presentation
 records in `lenis.invariants.md` established. Dev is the substrate plus
 noise; a feel judgement made there is a judgement of the noise.
+
+## A gate that isn't told where to look says so (2026-12-28)
+
+`npm run gate -- examples/playground/src` printed nothing and exited 0: the
+gate took a run for its own only when it saw one of its flags, so a bare
+folder ran no check and read as a pass. Under vite-node any argument is now
+the gate's, a bare folder is a source root, and one that isn't there is
+refused with exit 2. A checker's silence is only worth something when it
+also says how many files it read.

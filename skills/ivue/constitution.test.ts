@@ -19,14 +19,13 @@ tests here carry the meta-claims, and the per-check claims live in the
 proof data where prove() reads them.
 */
 import { expect, test } from 'vitest';
-import { Static } from '../../lib/Static';
 import * as Gate from './ivue-standards-check';
 import { GeneratorStandard } from './ivue-generator-standard';
 
 // domain-invariant: $CheckStandard — If a check is in the manifest, then its proofs entry carries the claim, the impossibility, and at least one red and one green arm
 test('the shipped constitution is complete for every manifest check', () => {
   const GateClass = Gate.CheckStandard.Class;
-  expect(GateClass.checks.length).toBe(32);
+  expect(GateClass.checks.length).toBe(33);
   const report = GateClass.prove({ completenessOnly: true });
   expect(report.problems).toEqual([]);
   for (const check of GateClass.checks) {
@@ -55,7 +54,7 @@ test('the generator standard is the extension mechanism eating its own cooking',
   // ten methodology checks arrive the same way a house check does:
   // getters + checks + proofs on a subclass — fully proven, opt-in
   const GeneratorClass = GeneratorStandard.Class;
-  expect(GeneratorClass.checks.length).toBe(42);
+  expect(GeneratorClass.checks.length).toBe(43);
   const report = GeneratorClass.prove({ completenessOnly: true });
   expect(report.problems).toEqual([]);
   // the base stays ivue-only: no header check leaks upward
@@ -76,6 +75,25 @@ test('prove isolates one check when asked', () => {
   expect(unknown.ran.red + unknown.ran.green).toBe(0);
 });
 
+test('a notice is reported and never blocks, until a house gate rules otherwise', () => {
+  const name = 'a_class_is_published_without_static';
+  const notice = Gate.CheckStandard.Class.resolveSeverities({ cwd: '', sourceRoots: [], testGlobs: [] });
+  expect([...notice]).toEqual([[name, 'warn']]);
+  class $StrictGate extends Gate.CheckStandard.$Class {
+    static get severities() {
+      return { [name]: 'error' as const };
+    }
+  }
+  expect($StrictGate.resolveSeverities({ cwd: '', sourceRoots: [], testGlobs: [] }).size).toBe(0);
+});
+
+test('a bare folder is a source root, and one that is not there is refused', async () => {
+  const GateClass = Gate.CheckStandard.Class;
+  // it ran over the folder: 1 is what it found there, 2 would be a refusal to run
+  expect(await GateClass.main(['examples/playground/src/examples/derived'])).toBe(1);
+  expect(await GateClass.main(['no/such/folder'])).toBe(2);
+});
+
 test('the CLI refuses to combine --prove with a gate run', async () => {
   const GateClass = Gate.CheckStandard.Class;
   expect(await GateClass.main(['--prove', '--source-root', '../../'])).toBe(2);
@@ -93,8 +111,7 @@ test('an armless check is refused by its own constitution', () => {
       return [...super.checks, this.a_house_rule_without_arms];
     }
   }
-  const ArmlessGate = Static($ArmlessGate);
-  const report = ArmlessGate.prove({ completenessOnly: true });
+  const report = $ArmlessGate.prove({ completenessOnly: true });
   expect(report.problems.some((problem) => problem.includes('a_house_rule_without_arms'))).toBe(true);
 });
 
@@ -131,11 +148,10 @@ test('a house gate extends the manifest and its constitution through the receive
       };
     }
   }
-  const HouseGate = Static($HouseGate);
   // the manifest follows the receiver…
-  expect(HouseGate.checks.map((check) => check.name)).toContain(houseCheck.name);
-  // …the constitution follows the receiver (39 proven checks, zero problems)…
-  const report = HouseGate.prove();
+  expect($HouseGate.checks.map((check) => check.name)).toContain(houseCheck.name);
+  // …the constitution follows the receiver (every inherited check and the house one, zero problems)…
+  const report = $HouseGate.prove();
   expect(report.problems).toEqual([]);
   expect(report.ran.red).toBeGreaterThanOrEqual(31);
   // …and the base class is untouched: no house rule leaks upward

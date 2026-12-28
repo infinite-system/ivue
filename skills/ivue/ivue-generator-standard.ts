@@ -20,7 +20,6 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { Static } from '../../lib/Static';
 import { CheckStandard } from './ivue-standards-check';
 
 class $GeneratorStandard extends CheckStandard.$Class {
@@ -29,7 +28,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
       const findings: CheckStandard.Finding[] = [];
       for (const unit of context.tests) {
         const header = this.parseHeader(unit);
-        if (!header.present) findings.push(this.finding(this.invariants_a_test_file_opens_with_its_generator_header, unit, 1, `no \`${this.$grammar.GENERATOR}\` header — the test file opens with its generator header, before any import`));
+        if (!header.present) findings.push(this.finding(this.invariants_a_test_file_opens_with_its_generator_header, unit, 1, `no \`${this.GRAMMAR.GENERATOR}\` header — the test file opens with its generator header, before any import`));
         else if (!header.firstContent) findings.push(this.finding(this.invariants_a_test_file_opens_with_its_generator_header, unit, 1, 'the generator header is not the first content — nothing precedes it, imports follow it'));
       }
       return findings;
@@ -39,7 +38,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
   static get invariants_a_generator_header_carries_both_registers_in_order(): CheckStandard.StandardCheck {
     return this.defineCheck('invariants_a_generator_header_carries_both_registers_in_order', (context) => {
       const findings: CheckStandard.Finding[] = [];
-      const grammar = this.$grammar;
+      const grammar = this.GRAMMAR;
       for (const unit of context.tests) {
         const header = this.parseHeader(unit);
         if (!header.present) continue;
@@ -120,7 +119,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
           else if (!header.impossibilities.has(proof.claim ?? '')) findings.push(this.finding(this.invariants_header_claims_and_annotated_tests_match_one_to_one, unit, proof.line, `annotated test claim is absent from the header: ${key}`));
         }
         for (const [key, { line }] of header.domainClaims) {
-          if (!proved.has(key)) findings.push(this.finding(this.invariants_header_claims_and_annotated_tests_match_one_to_one, unit, line, `header ${this.$grammar.DOMAIN} has no annotated test: ${key}`));
+          if (!proved.has(key)) findings.push(this.finding(this.invariants_header_claims_and_annotated_tests_match_one_to_one, unit, line, `header ${this.GRAMMAR.DOMAIN} has no annotated test: ${key}`));
         }
       }
       return findings;
@@ -190,7 +189,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
   static get invariants_a_source_tripwire_resolves_to_its_sibling_header(): CheckStandard.StandardCheck {
     return this.defineCheck('invariants_a_source_tripwire_resolves_to_its_sibling_header', (context) => {
       const findings: CheckStandard.Finding[] = [];
-      const grammar = this.$grammar;
+      const grammar = this.GRAMMAR;
       const SYMBOL_ONLY = new RegExp(`^\\s*//\\s*${grammar.DOMAIN}:\\s*([^—\\n]+?)\\s*$`);
       for (const unit of context.sources) {
         const testPath = unit.path.replace(/\.ts$/, '.test.ts');
@@ -221,7 +220,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
         const header = this.parseHeader(unit);
         if (!header.present || !header.described) continue;
         const symbols = [...header.domainSymbols];
-        const startLine = unit.lines.findIndex((line) => line.includes(this.$grammar.GENERATOR_DESCRIBED)) + 1;
+        const startLine = unit.lines.findIndex((line) => line.includes(this.GRAMMAR.GENERATOR_DESCRIBED)) + 1;
         const sentences = header.described.replace(/^\s*\*\s?/gm, '').split(/(?<=[.!?])\s+/);
         for (const sentence of sentences) {
           if (!/\b(?:must|never|always|only|cannot)\b/i.test(sentence)) continue;
@@ -270,8 +269,8 @@ class $GeneratorStandard extends CheckStandard.$Class {
   }
 
   static get proofs(): Readonly<Record<string, CheckStandard.CheckProof>> {
-    const fixture = this.$fixtures;
-    const grammar = this.$grammar;
+    const fixture = this.FIXTURES;
+    const grammar = this.GRAMMAR;
     const contractName = `demo${grammar.CONTRACT_SUFFIX}`;
     const box = { 'src/Box.ts': fixture.validClass };
     const boxAndTest = { ...box, 'src/Box.test.ts': fixture.validTest };
@@ -401,7 +400,7 @@ class $GeneratorStandard extends CheckStandard.$Class {
 }
 
 export namespace GeneratorStandard {
-  export const $Class = Static($GeneratorStandard);
+  export const $Class = $GeneratorStandard;
   export let Class = $Class;
 
   // Registers this gate as the CLI entry — superseding the base gate's own

@@ -8,8 +8,8 @@
  * the new Standard.
  *
  * In this repo the imports are relative (the file lives beside the
- * engine); the installed copy imports from the package instead
- * (`ivue/extras` and `ivue/skills/ivue/ivue-standards-check`).
+ * Standard); the installed copy imports it from the package instead
+ * (`ivue/skills/ivue/ivue-standards-check`).
  *
  * Try it:
  *
@@ -18,7 +18,6 @@
  *   npm run gate:house -- --prove
  *   npm run gate:house -- --source-root src --test-glob 'src/**\/*.test.ts'
  */
-import { Static } from '../../lib/Static';
 import { CheckStandard } from './ivue-standards-check';
 
 // This gate extends the ivue-only Standard. Teams using the invariant
@@ -41,15 +40,17 @@ class $HouseGate extends CheckStandard.$Class {
       a_class_file_holds_only_imports_class_namespace_and_types: 'error',
       behavior_lives_on_the_prototype_not_in_fields: 'error',
       construction_goes_through_the_namespace_class_slot: 'error',
-      the_anchor_is_static_only_when_statics_exist: 'error',
-      static_binds_methods_and_caches_dollar_getters_per_receiver: 'error',
+      // a notice while `Static()` is deprecated; 'error' once your code is free of it
+      a_class_is_published_without_static: 'warn',
+      a_kept_value_is_a_cached_getter_not_a_dollar_name: 'error',
       a_shared_store_is_a_static_readonly_field: 'error',
-      a_derived_static_getter_is_lower_camel_case: 'error',
+      an_uncached_derived_static_getter_is_lower_camel_case: 'error',
       static_reads_go_through_self_not_the_base_class: 'error',
       mutable_state_is_a_ref_returning_getter: 'error',
       a_ref_is_read_and_written_through_value: 'error',
       a_derivation_is_a_plain_getter_unless_computed_is_justified: 'error',
-      a_composable_is_injected_by_a_one_call_dollar_getter: 'error',
+      a_composable_is_injected_by_a_one_call_cached_getter: 'error',
+      a_composable_that_injects_is_read_in_the_constructor: 'error',
       instance_types_only_unwrapping_surfaces: 'error',
       a_component_has_one_model_owner: 'error',
       script_setup_is_wiring_only: 'error',
@@ -88,13 +89,11 @@ class $HouseGate extends CheckStandard.$Class {
   // Delete these members to run the plain Standard; copy their shape to
   // add your own rules.
 
-  // A literal tunable constant — SCREAMING_SNAKE per the Standard. The
+  // A constant is a static field, its type said wide so a subclass may say another. The
   // check's name deliberately carries no number, so pinching this knob
   // (here, or in a deeper subclass) never falsifies it; the finding
   // message states the current budget.
-  static get MAX_SOURCE_LINES() {
-    return 900;
-  }
+  static readonly MAX_SOURCE_LINES: number = 900;
 
   static get a_source_file_stays_under_the_line_budget(): CheckStandard.StandardCheck {
     return this.defineCheck('a_source_file_stays_under_the_line_budget', (context) =>
@@ -122,7 +121,7 @@ class $HouseGate extends CheckStandard.$Class {
 }
 
 export namespace HouseGate {
-  export const $Class = Static($HouseGate);
+  export const $Class = $HouseGate;
   export let Class = $Class;
 
   // Registers this gate as the CLI entry — superseding the base gate's own
