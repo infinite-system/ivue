@@ -117,10 +117,16 @@ function convertToLazyRef(
   const cacheWhole = key[0] === '$';
 
   const newGetter = function (this: any) {
-    // The way nearly every read goes: the cell is there, and `this` is no
-    // reactive() proxy, which would hand out a Ref unwrapped. One lookup.
+    // The way nearly every read goes: the cell is there, and `this` is the
+    // instance itself. Through a Vue proxy the lookup hands a Ref out
+    // unwrapped, so one whose value is a Ref would lose a layer more.
     const cell = this[superKey];
-    if (cell !== undefined && cell !== null && cell.__v_isRef === true)
+    if (
+      cell !== undefined &&
+      cell !== null &&
+      cell.__v_isRef === true &&
+      this.__v_raw === undefined
+    )
       return cell;
 
     const raw = resolveRaw(this);
