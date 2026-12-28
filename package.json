@@ -14,11 +14,6 @@
       "import": "./dist/extras.es.js",
       "require": "./dist/extras.cjs"
     },
-    "./cached": {
-      "types": "./dist/cached.d.ts",
-      "import": "./dist/cached.es.js",
-      "require": "./dist/cached.cjs"
-    },
     "./umd": "./dist/index.umd.js",
     "./package.json": "./package.json",
     "./skills/*": "./skills/*"
@@ -30,9 +25,6 @@
     "*": {
       "extras": [
         "dist/extras.d.ts"
-      ],
-      "cached": [
-        "dist/cached.d.ts"
       ]
     }
   },

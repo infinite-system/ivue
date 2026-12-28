@@ -3,9 +3,8 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 // Independent bundles: no shared JS chunk, and Vue in the engine alone.
-// `cached` is an entry too, for a server and any code that has no Vue; the
-// engine is a plain script as well (`index.umd.js`), for a page with no build.
-for (const entry of ['index', 'extras', 'cached']) {
+// The engine is a plain script as well (`index.umd.js`), for a page with no build.
+for (const entry of ['index', 'extras']) {
   const result = await build({
     build: {
       emptyOutDir: entry === 'index',
