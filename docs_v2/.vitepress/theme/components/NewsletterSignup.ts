@@ -8,7 +8,8 @@ import {
   type PropType
 } from 'vue';
 import { useRoute } from 'vitepress';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../../../lib/Reactive';
+import { Reactive } from '../../../../lib/Reactive';
+import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
 import { Static } from '../../../../lib/Static';
 import { captureEvent } from '../analytics';
 import { loadTurnstileScript } from '../turnstile';

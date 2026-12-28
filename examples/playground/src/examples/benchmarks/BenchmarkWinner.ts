@@ -1,6 +1,7 @@
 // BenchmarkWinner.ts — the winner badge's model: one prop, one derived class.
 import type { ExtractPropTypes, PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../props';
 import { Static } from '../../Static';
 
 class $BenchmarkWinner {

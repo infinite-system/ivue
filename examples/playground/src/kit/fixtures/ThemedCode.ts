@@ -1,11 +1,11 @@
 import type { ExtractPropTypes, PropType } from 'vue';
+import { Reactive } from '../../ivue';
 import {
   definePropTypes,
   propsWithDefaults,
-  Reactive,
   type ExtractEmitTypes,
-  type ExtractPropDefaultTypes
-} from '../../ivue';
+  type ExtractPropDefaultTypes,
+} from '../../props';
 import { Static } from '../../Static';
 import { Code } from './Code';
 

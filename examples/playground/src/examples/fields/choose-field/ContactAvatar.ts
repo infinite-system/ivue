@@ -1,7 +1,8 @@
 // ContactAvatar.ts — a deterministic initials avatar's model: two
 // derivations off props, and the style object the template binds.
 import type { PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../../ivue';
+import { Reactive } from '../../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../../props';
 import { Static } from '../../../Static';
 
 class $ContactAvatar {

@@ -10,14 +10,14 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { ref, watch } from 'vue';
 
+import { Reactive } from '../../../ivue';
 import {
   type ExtendSlots,
   type ExtractEmitTypes,
   type ExtractPropDefaultTypes,
   definePropTypes,
   propsWithDefaults,
-  Reactive
-} from '../../../ivue';
+} from '../../../props';
 import { Static } from '../../../Static';
 import { Field } from '../Field';
 import { ServerApi } from '../server/ServerApi';

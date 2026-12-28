@@ -17,6 +17,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import type { QSelectOption, QSelectProps, QSelectSlots } from 'quasar';
 import type { ExtractPropTypes, PropType } from 'vue';
 
+import { Reactive } from '../../../ivue';
 import {
   type ExtendSlots,
   type ExtractEmitTypes,
@@ -24,8 +25,7 @@ import {
   type IFnParameter,
   definePropTypes,
   propsWithDefaults,
-  Reactive
-} from '../../../ivue';
+} from '../../../props';
 import { Static } from '../../../Static';
 import { ServerApi } from '../server/ServerApi';
 import { Field } from '../Field';

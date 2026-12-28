@@ -5,7 +5,8 @@
 // spectacle — a small banner thumb, the title doing the work.
 import { ref, watch, type PropType } from 'vue';
 import { useData, useRoute, withBase } from 'vitepress';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../../../lib/Reactive';
+import { Reactive } from '../../../../lib/Reactive';
+import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
 import { Static } from '../../../../lib/Static';
 import { data as posts } from '../../../blog/blog-lite.data.mjs';
 

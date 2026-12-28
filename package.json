@@ -14,12 +14,30 @@
       "import": "./dist/extras.es.js",
       "require": "./dist/extras.cjs"
     },
+    "./cached": {
+      "types": "./dist/cached.d.ts",
+      "import": "./dist/cached.es.js",
+      "require": "./dist/cached.cjs"
+    },
+    "./umd": "./dist/index.umd.js",
     "./package.json": "./package.json",
     "./skills/*": "./skills/*"
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.es.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "extras": [
+        "dist/extras.d.ts"
+      ],
+      "cached": [
+        "dist/cached.d.ts"
+      ]
+    }
+  },
+  "unpkg": "./dist/index.umd.js",
+  "jsdelivr": "./dist/index.umd.js",
   "scripts": {
     "format": "prettier --write \"examples/playground/src/**/*.{ts,vue}\" \"docs_v2/.vitepress/theme/components/**/*.{ts,vue}\"",
     "format:check": "prettier --check \"examples/playground/src/**/*.{ts,vue}\" \"docs_v2/.vitepress/theme/components/**/*.{ts,vue}\"",

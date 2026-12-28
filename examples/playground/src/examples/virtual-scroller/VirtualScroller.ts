@@ -12,14 +12,13 @@ import {
 } from 'vue';
 
 import { useElementSize, useResizeObserver } from '@vueuse/core';
+import { Reactive, type ReactiveInstance } from '../../ivue';
 import {
   definePropTypes,
   propsWithDefaults,
-  Reactive,
   type ExtractEmitTypes,
   type ExtractPropDefaultTypes,
-  type ReactiveInstance
-} from '../../ivue';
+} from '../../props';
 import { Lenis } from '../../lenis/Lenis';
 import { nestedProps, type NestedPartial, type NestedProps } from '../../nestedProps';
 import { Static } from '../../Static';

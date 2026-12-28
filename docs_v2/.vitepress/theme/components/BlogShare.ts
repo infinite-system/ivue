@@ -1,6 +1,7 @@
 import { onMounted, ref, type ExtractPropTypes, type PropType } from 'vue';
 import { useData, useRoute } from 'vitepress';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../../../lib/Reactive';
+import { Reactive } from '../../../../lib/Reactive';
+import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
 import { Static } from '../../../../lib/Static';
 
 // The share row under a blog post: one intent link per network, the OS

@@ -106,3 +106,20 @@ it('is the only way: a name that begins with $ is a getter like any other', () =
   const one = new (Reactive($Old))();
   expect(one.$service).not.toBe(one.$service);
 });
+it('is known to the engine from another copy of ivue: a server’s, or `ivue/cached`', async () => {
+  // @ts-expect-error a query makes the module anew, as a second copy is
+  const copy = (await import('../cached?another')) as typeof import('../cached');
+  expect(copy.cached).not.toBe(cached);
+  class $Page {
+    @copy.cached get kept(): object {
+      return {};
+    }
+    get returned(): object {
+      return copy.cached({ by: 'copy' });
+    }
+  }
+  const one = new (Reactive($Page))();
+  expect(one.kept).toBe(one.kept);
+  expect(one.returned).toEqual({ by: 'copy' });
+  expect(one.returned).toBe(one.returned);
+});

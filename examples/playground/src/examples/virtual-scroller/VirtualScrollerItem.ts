@@ -1,7 +1,8 @@
 // VirtualScrollerItem.ts — one rendered row's model: a template ref and
 // the ONE-SHOT size capture the parent scroller's spacer math needs.
 import { onMounted, ref, type PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../props';
 import { Static } from '../../Static';
 
 class $VirtualScrollerItem {

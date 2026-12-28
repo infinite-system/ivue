@@ -1,12 +1,12 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 
+import { Reactive } from '../../../ivue';
 import {
   type ExtractEmitTypes,
   type ExtractPropDefaultTypes,
   definePropTypes,
   propsWithDefaults,
-  Reactive
-} from '../../../ivue';
+} from '../../../props';
 import { Static } from '../../../Static';
 import { ChooseField } from './ChooseField';
 

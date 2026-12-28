@@ -12,14 +12,9 @@ import {
   watch,
 } from 'vue';
 
-import {
-  clone,
-  isClass,
-  propsWithDefaults,
-  Reactive,
-  type ReactiveInstance,
-  definePropTypes,
-} from '../Reactive';
+import { Reactive, type ReactiveInstance } from '../Reactive';
+import { isClass, propsWithDefaults, definePropTypes } from '../props';
+import { clone } from '../clone';
 import { cached } from '../cached';
 
 /**

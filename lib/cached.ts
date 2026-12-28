@@ -48,7 +48,7 @@ export const CACHED = Symbol.for('ivue.cached');
  */
 export function cached<Value>(
   getter: () => Value,
-  context: ClassGetterDecoratorContext,
+  context: GetterContext,
 ): () => Value;
 export function cached(
   target: object,
@@ -58,7 +58,7 @@ export function cached(
 export function cached<Value>(value: Value): Value;
 export function cached(
   getterOrTarget: unknown,
-  contextOrKey?: ClassGetterDecoratorContext | string | symbol,
+  contextOrKey?: GetterContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
   if (!contextOrKey) return { [CACHED]: CACHED, value: getterOrTarget };
@@ -68,7 +68,7 @@ export function cached(
   ) => unknown;
   const name = descriptor
     ? contextOrKey
-    : (contextOrKey as ClassGetterDecoratorContext).name;
+    : (contextOrKey as GetterContext).name;
   const storedUnder = Symbol(String(name));
 
   function read(this: object): unknown {
@@ -86,6 +86,12 @@ export function cached(
   (read as unknown as Record<symbol, unknown>)[CACHED] = compute;
 
   return descriptor ? { ...descriptor, get: read } : read;
+}
+
+/** What a standard decorator is told of a getter, by the part read here: no compiler library is asked for. */
+export interface GetterContext {
+  readonly kind: 'getter';
+  readonly name: string | symbol;
 }
 
 interface Stored {
