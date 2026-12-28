@@ -88,7 +88,7 @@ function convertToLazyBoundMethod(
     enumerable: false,
     get(this: any) {
       // Bound already, and asked of the instance itself: one lookup
-      if (this.__v_raw === undefined) {
+      if (this.__v_raw === undefined && this[RAW] === this) {
         const bound = this[superKey];
         if (typeof bound === 'function') return bound;
       }
