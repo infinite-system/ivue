@@ -74,15 +74,15 @@ export function cached(
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,
   ) => unknown;
-  const name = descriptor
-    ? contextOrKey
-    : (contextOrKey as GetterContext).name;
-  const storedUnder = Symbol(String(name));
+  const storedUnder = Symbol(compute.name);
 
-  function read(this: object): unknown {
-    const stored = (this as Record<symbol, Stored | undefined>)[storedUnder];
-    // One found through the prototype chain is a parent's, not this class's own
-    if (stored?.owner === this) return stored.value;
+  function read(this: { [storedUnder]?: Stored }): unknown {
+    const stored = this[storedUnder];
+    // One found through the prototype chain is a parent's, not this class's own.
+    // The owner is asked first, being quicker. Vue's proxy of an object is not
+    // the owner, and has the object's own all the same
+    if (stored?.owner === this || Object.hasOwn(this, storedUnder))
+      return stored!.value;
     const value = compute.call(this);
     Object.defineProperty(this, storedUnder, {
       configurable: true,
