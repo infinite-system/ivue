@@ -1,10 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import {
-  definePropTypes,
-  propsWithDefaults,
-  Reactive,
-  type ExtractPropDefaultTypes
-} from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { nestedProps } from '../../nestedProps';
 import { Static } from '../../Static';
 import { Kit } from '../Kit';

@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -13,7 +13,7 @@ class $SendsModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -68,7 +68,7 @@ class $SendsModel {
       this.rows.value = page.rows;
       this.total.value = page.total;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }

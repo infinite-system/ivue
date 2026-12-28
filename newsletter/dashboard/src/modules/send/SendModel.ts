@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { Format } from '../platform/Format';
@@ -14,7 +14,7 @@ class $SendModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -151,7 +151,7 @@ class $SendModel {
       this.lists.value = lists;
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -173,21 +173,21 @@ class $SendModel {
         payload: { slug: this.slug.value, list: this.broadcastList.value },
         dueAt: this.scheduleDueAt!,
       });
-      this.$app.notify('Broadcast scheduled.', 'success');
+      this.app.notify('Broadcast scheduled.', 'success');
       this.scheduleAt.value = '';
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
   async cancelJob(id: number) {
     try {
       await Api.Class.scheduleCancel(id);
-      this.$app.notify('Cancelled.', 'info');
+      this.app.notify('Cancelled.', 'info');
       await this.refreshSchedule();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -202,12 +202,12 @@ class $SendModel {
         force: this.force.value,
       });
       this.result.value = report;
-      this.$app.notify(
+      this.app.notify(
         `Delivered ${report.delivered}, skipped as repeat ${report.skippedAsRepeat.length}.`,
         report.delivered > 0 ? 'success' : 'info',
       );
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.sending.value = false;
     }
@@ -225,12 +225,12 @@ class $SendModel {
         this.slug.value,
         this.broadcastList.value,
       );
-      this.$app.notify(
+      this.app.notify(
         `Broadcast "${report.slug}": ${report.recipients} sent, ${report.skippedAsRepeat} already had it.`,
         'success',
       );
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 
@@ -242,9 +242,9 @@ class $SendModel {
     this.dripArmed.value = false;
     try {
       const outcome = await Api.Class.dripNow();
-      this.$app.notify(`Drip pass delivered ${outcome.delivered}.`, 'success');
+      this.app.notify(`Drip pass delivered ${outcome.delivered}.`, 'success');
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     }
   }
 

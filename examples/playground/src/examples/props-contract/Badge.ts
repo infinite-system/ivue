@@ -3,7 +3,8 @@
 // type derived from them. Anything can read it — the SFC, a subclass, a
 // test, a knobs panel — because nothing here is only a type.
 import type { ExtractPropTypes, PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../props';
 import { Static } from '../../Static';
 
 class $Badge {

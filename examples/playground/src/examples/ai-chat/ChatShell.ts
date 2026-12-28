@@ -1,5 +1,5 @@
 import { ref, type ShallowUnwrapRef } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Static } from '../../Static';
 import type { Kit } from '../../kit/Kit';
 import { ChatSettings } from './ChatSettings';
@@ -31,7 +31,7 @@ class $ChatShell {
     return ref<Chat.Exposed | null>(null);
   }
 
-  protected get $settings(): ChatSettings.Model {
+  @cached protected get settings(): ChatSettings.Model {
     return ChatSettings.Class.use();
   }
 
@@ -40,7 +40,7 @@ class $ChatShell {
   }
 
   get treeId(): string {
-    return this.$settings.tree.value;
+    return this.settings.tree.value;
   }
 
   get tree(): ChatVariants.Tree {

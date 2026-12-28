@@ -4,7 +4,7 @@
 // around it. `fast-formula-parser` loads via a dynamic import inside
 // create(), so the route costs nothing until you build a sheet.
 import { ref, shallowRef } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { useRowWindow } from '../benchmarks/useRowWindow';
 import { FormulaLogic } from './FormulaLogic';
 import type { Sheet } from './Sheet';
@@ -30,16 +30,13 @@ class $FormulaGridExample {
   }
 
   // COMPOSABLE — the row window, hosted whole, created on first touch.
-  protected get $window() {
+  @cached get window() {
     return useRowWindow({
       rowCount: () => (this.sheet.value ? this.sheet.value.rows : 0),
       rowHeight: this.Logic.ROW_HEIGHT,
       viewportHeight: this.Logic.VIEWPORT_HEIGHT,
       overscan: this.Logic.OVERSCAN
     });
-  }
-  get window() {
-    return this.$window;
   }
 
   // TEMPLATE-REF TARGET — the scroll viewport; the SFC binds ref="scrollEl"
@@ -75,13 +72,13 @@ class $FormulaGridExample {
     return this.modelCells.toLocaleString();
   }
   get viewportStyle() {
-    return { height: `${this.$window.totalHeight.value}px` };
+    return { height: `${this.window.totalHeight.value}px` };
   }
   get rowsStyle() {
-    return { transform: `translateY(${this.$window.offsetY.value}px)` };
+    return { transform: `translateY(${this.window.offsetY.value}px)` };
   }
   get mountedCells() {
-    return this.$window.visibleRows.value.length * this.columnCount;
+    return this.window.visibleRows.value.length * this.columnCount;
   }
   get mountedCellsLabel() {
     return this.mountedCells.toLocaleString();

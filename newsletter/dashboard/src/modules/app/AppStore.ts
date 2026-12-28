@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { Static } from 'ivue/extras';
 import { ref } from 'vue';
 import { Api } from '../platform/Api';
@@ -6,7 +6,7 @@ import { AppRouter } from './AppRouter';
 
 // The application store — the ivue store pattern: one module singleton
 // reached through `AppStore.Class.use()`, injected into models via a cached
-// `$`-getter (`get $app() { return AppStore.Class.use(); }`), never passed
+// `@cached` getter (`@cached get app() { return AppStore.Class.use(); }`), never passed
 // down as a prop. Holds the session gate and toasts; ROUTING belongs to
 // vue-router (AppRouter) — the store only reads and pushes it, so the
 // URL stays the single source of truth for the open view and the open
@@ -25,7 +25,7 @@ class $AppStore {
   }
 
   // the router — resolved and cached on first touch
-  protected get $router() {
+  @cached protected get router() {
     return AppRouter.Class.$router;
   }
 
@@ -95,15 +95,15 @@ class $AppStore {
   // ---- routing (derived from the router's reactive currentRoute) ----
 
   get view(): AppStore.ViewName {
-    return (this.$router.currentRoute.value.name as AppStore.ViewName) ?? 'subscribers';
+    return (this.router.currentRoute.value.name as AppStore.ViewName) ?? 'subscribers';
   }
 
   get emailPreviewSlug(): string {
-    return String(this.$router.currentRoute.value.query.preview ?? '');
+    return String(this.router.currentRoute.value.query.preview ?? '');
   }
 
   get activeDomain(): AppStore.DomainName {
-    const path = this.$router.currentRoute.value.path;
+    const path = this.router.currentRoute.value.path;
     if (path.startsWith('/socials')) return 'socials';
     if (path.startsWith('/release')) return 'release';
     if (path.startsWith('/press')) return 'press';
@@ -122,7 +122,7 @@ class $AppStore {
   }
 
   get pieceId(): number {
-    return Number(this.$router.currentRoute.value.params.id ?? 0);
+    return Number(this.router.currentRoute.value.params.id ?? 0);
   }
 
   // Any email address, anywhere in the app, opens that subscriber's
@@ -130,14 +130,14 @@ class $AppStore {
   // The address rides the query string, so the modal overlays whatever
   // view is open and survives a reload.
   get subscriberEmail(): string {
-    return String(this.$router.currentRoute.value.query.subscriber ?? '');
+    return String(this.router.currentRoute.value.query.subscriber ?? '');
   }
 
   // The dialog's tab rides the query too (?subscriberTab=upcoming), so
   // a tab choice survives reload and back/forward. Sent is the default
   // and keeps the URL clean (vue-router drops undefined params).
   get subscriberTab(): AppStore.SubscriberTabName {
-    return this.$router.currentRoute.value.query.subscriberTab === 'upcoming'
+    return this.router.currentRoute.value.query.subscriberTab === 'upcoming'
       ? 'upcoming'
       : 'sent';
   }
@@ -151,7 +151,7 @@ class $AppStore {
   }
 
   open(view: AppStore.ViewName) {
-    this.$router.push({ name: view });
+    this.router.push({ name: view });
   }
 
   sectionsLabel(domain: AppStore.DomainName) {
@@ -159,7 +159,7 @@ class $AppStore {
   }
 
   openPiece(id: number) {
-    this.$router.push({ name: 'press-piece', params: { id: String(id) } });
+    this.router.push({ name: 'press-piece', params: { id: String(id) } });
   }
 
   openDomain(domain: AppStore.DomainName) {
@@ -169,26 +169,26 @@ class $AppStore {
 
   // Any post slug, anywhere in the app, opens that post's email preview.
   openEmailPreview(slug: string) {
-    this.$router.push({ name: 'posts', query: { preview: slug } });
+    this.router.push({ name: 'posts', query: { preview: slug } });
   }
 
   closeEmailPreview() {
-    this.$router.push({ name: 'posts' });
+    this.router.push({ name: 'posts' });
   }
 
   openSubscriber(email: string) {
-    this.$router.push({
+    this.router.push({
       query: {
-        ...this.$router.currentRoute.value.query,
+        ...this.router.currentRoute.value.query,
         subscriber: email,
       },
     });
   }
 
   openSubscriberTab(tab: AppStore.SubscriberTabName) {
-    this.$router.push({
+    this.router.push({
       query: {
-        ...this.$router.currentRoute.value.query,
+        ...this.router.currentRoute.value.query,
         subscriberTab: tab === 'sent' ? undefined : tab,
       },
     });
@@ -199,8 +199,8 @@ class $AppStore {
       subscriber: _subscriber,
       subscriberTab: _subscriberTab,
       ...query
-    } = this.$router.currentRoute.value.query;
-    this.$router.push({ query });
+    } = this.router.currentRoute.value.query;
+    this.router.push({ query });
   }
 
   // ---- session ----

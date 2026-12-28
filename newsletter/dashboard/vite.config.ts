@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
     // plugin tree-shakes `import { QBtn } from 'quasar'` to per-component
     // imports; modules keep living in src/modules/<domain>/
     plugins: [vue(), quasar()],
+    // A browser reads no decorator yet: `@cached` is compiled for one, in dev too
+    esbuild: { target: 'es2022' },
     resolve: {
       alias: [
         {

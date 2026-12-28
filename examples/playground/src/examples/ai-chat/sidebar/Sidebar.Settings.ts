@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { Reactive } from '../../../ivue';
+import { cached, Reactive } from '../../../ivue';
 import { Static } from '../../../Static';
 import { Kit } from '../../../kit/Kit';
 import { VirtualScroller } from '../../virtual-scroller/VirtualScroller';
@@ -101,7 +101,7 @@ class $SidebarSettings {
     return this.hasQuery && this.rows.value.length === 0;
   }
 
-  protected get $settings(): ChatSettings.Model {
+  @cached protected get settings(): ChatSettings.Model {
     return ChatSettings.Class.use();
   }
 
@@ -127,7 +127,7 @@ class $SidebarSettings {
   }
 
   get tree(): TreeCatalog.Entry {
-    return TreeCatalog.Class.entry(this.$settings.tree.value);
+    return TreeCatalog.Class.entry(this.settings.tree.value);
   }
 
   /** the override the current tree is, as the reader would write it */
@@ -188,27 +188,27 @@ class $SidebarSettings {
   }
 
   isTheme(value: ChatSettings.Theme): boolean {
-    return this.$settings.theme.value === value;
+    return this.settings.theme.value === value;
   }
 
   isDensity(value: ChatSettings.Density): boolean {
-    return this.$settings.density.value === value;
+    return this.settings.density.value === value;
   }
 
   isTree(tree: TreeCatalog.Entry): boolean {
-    return this.$settings.tree.value === tree.id;
+    return this.settings.tree.value === tree.id;
   }
 
   setTheme(value: ChatSettings.Theme) {
-    this.$settings.theme.value = value;
+    this.settings.theme.value = value;
   }
 
   setDensity(value: ChatSettings.Density) {
-    this.$settings.density.value = value;
+    this.settings.density.value = value;
   }
 
   setTree(tree: TreeCatalog.Entry) {
-    this.$settings.tree.value = tree.id;
+    this.settings.tree.value = tree.id;
   }
 }
 

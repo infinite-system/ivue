@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Workspace } from './Workspace';
 
 class $WorkspacePlatformExample {
@@ -11,12 +11,8 @@ class $WorkspacePlatformExample {
     return ref('');
   }
 
-  protected get $workspace() {
+  @cached get workspace() {
     return Workspace.Class.use();
-  }
-
-  get workspace() {
-    return this.$workspace;
   }
 
   get isTaskSubmitDisabled() {

@@ -43,7 +43,9 @@ export default defineConfig({
       formats: ['es', 'cjs'],
       name: pkg.name,
       fileName: (format, entryName) =>
-        format === 'es' ? `${entryName}.es.js` : `${entryName}.cjs`,
+        ({ es: `${entryName}.es.js`, umd: `${entryName}.umd.js` })[
+          format as string
+        ] ?? `${entryName}.cjs`,
     },
     rollupOptions: {
       external: ['vue'],

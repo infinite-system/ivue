@@ -9,7 +9,7 @@
 // paint.
 import type { Ref } from 'vue';
 import { ref } from 'vue';
-import { Reactive } from '../../../../../lib/Reactive';
+import { cached, Reactive } from '../../../../../lib/Reactive';
 import { Static } from '../../../../../lib/Static';
 import { IvueCell } from '../../../../../examples/playground/src/examples/benchmarks/IvueCell';
 import { createComposableCell } from '../../../../../examples/playground/src/examples/benchmarks/composableCell';
@@ -69,51 +69,38 @@ class $GridBenchmark {
   }
 
   // HOSTED arms — each a `useGridArm` controller, created on first touch
-  protected get $composable() {
+  @cached get composable() {
     return useGridArm(
       (row: number, col: number) => this.makeComposableCell(row, col),
       (cell) => cell.numericValue.value
     );
   }
 
-  protected get $ivue() {
+  @cached get ivue() {
     return useGridArm(
       (row: number, col: number) => this.makeIvueCell(row, col),
       (cell) => cell.numericValue.value
     );
   }
 
-  protected get $pojo() {
+  @cached get pojo() {
     return useGridArm(
       (row: number, col: number) => this.makePojoCell(row, col),
       (cell) => numericOf(cell.raw)
     );
   }
 
-  /** The controllers, exposed for the template's dotted reads. */
-  get composable() {
-    return this.$composable;
-  }
-
-  get ivue() {
-    return this.$ivue;
-  }
-
-  get pojo() {
-    return this.$pojo;
-  }
-
   // TEMPLATE-REF TARGETS — forwarded from each controller, distinct names
   get composableScrollEl(): Ref<HTMLElement | null> {
-    return this.$composable.scrollEl;
+    return this.composable.scrollEl;
   }
 
   get ivueScrollEl(): Ref<HTMLElement | null> {
-    return this.$ivue.scrollEl;
+    return this.ivue.scrollEl;
   }
 
   get pojoScrollEl(): Ref<HTMLElement | null> {
-    return this.$pojo.scrollEl;
+    return this.pojo.scrollEl;
   }
 
   // DERIVED — plain getters
@@ -127,7 +114,7 @@ class $GridBenchmark {
 
   get hasAny() {
     return (
-      this.$composable.hasModel.value || this.$ivue.hasModel.value || this.$pojo.hasModel.value
+      this.composable.hasModel.value || this.ivue.hasModel.value || this.pojo.hasModel.value
     );
   }
 
@@ -235,9 +222,9 @@ class $GridBenchmark {
    *  the controlled measurement (RESULTS.md, one fresh page load per arm). */
   createAll(rowCount: number) {
     this.lastRowCount.value = rowCount;
-    this.$composable.createModel(rowCount);
-    this.$ivue.createModel(rowCount);
-    this.$pojo.createModel(rowCount);
+    this.composable.createModel(rowCount);
+    this.ivue.createModel(rowCount);
+    this.pojo.createModel(rowCount);
   }
 
   showArm(arm: GridBenchmark.ArmSpec) {
@@ -258,9 +245,9 @@ class $GridBenchmark {
 
   /** The stats every arm shares, by key — the switcher and the strip read these. */
   protected controllerOf(arm: GridBenchmark.ArmKey): GridBenchmark.ArmStats {
-    if (arm === 'composable') return this.$composable;
-    if (arm === 'ivue') return this.$ivue;
-    return this.$pojo;
+    if (arm === 'composable') return this.composable;
+    if (arm === 'ivue') return this.ivue;
+    return this.pojo;
   }
 }
 

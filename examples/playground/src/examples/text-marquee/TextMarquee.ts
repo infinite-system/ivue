@@ -2,12 +2,8 @@ import type { ExtractPropTypes, PropType, ShallowUnwrapRef } from 'vue';
 import type { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import { computed, onMounted, ref, watch } from 'vue';
 
-import {
-  definePropTypes,
-  propsWithDefaults,
-  Reactive,
-  type ExtractPropDefaultTypes
-} from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { Static } from '../../Static';
 import { HorizontalVirtualScroller } from '../virtual-scroller/HorizontalVirtualScroller';
 import { TextChunker } from './TextChunker';

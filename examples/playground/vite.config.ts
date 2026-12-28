@@ -28,6 +28,8 @@ const serveDocsPublic = (): Plugin => ({
 });
 
 export default defineConfig({
+  // A browser reads no decorator yet: `@cached` is compiled for one, in dev too
+  esbuild: { target: 'es2022' },
   plugins: [vue(), serveDocsPublic()],
   resolve: {
     alias: existsSync(docsShiki) ? [{ find: /^shiki$/, replacement: docsShiki }] : [],

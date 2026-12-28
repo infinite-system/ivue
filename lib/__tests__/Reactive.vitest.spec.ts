@@ -12,14 +12,10 @@ import {
   watch,
 } from 'vue';
 
-import {
-  clone,
-  isClass,
-  propsWithDefaults,
-  Reactive,
-  type ReactiveInstance,
-  definePropTypes,
-} from '../Reactive';
+import { Reactive, type ReactiveInstance } from '../Reactive';
+import { isClass, propsWithDefaults, definePropTypes } from '../props';
+import { clone } from '../clone';
+import { cached } from '../cached';
 
 /**
  * Test suite for Reactive.ts — the "ivue v2" engine.
@@ -241,22 +237,22 @@ describe('Reactive()', () => {
     });
   });
 
-  describe('$-prefixed singletons (cacheWhole)', () => {
+  describe('@cached on an instance', () => {
     it('caches the WHOLE result forever, even non-refs (composable/service pattern)', () => {
       let created = 0;
       class WithService {
-        get $service() {
+        @cached get service() {
           created++;
           return { tag: 'svc', n: 1 }; // a plain object, not a ref
         }
       }
       const instance: any = new (Reactive(WithService))();
-      const s1 = instance.$service;
-      const s2 = instance.$service;
+      const s1 = instance.service;
+      const s2 = instance.service;
       expect(s1).toBe(s2); // same object cached
       expect(created).toBe(1); // original getter ran exactly once
       s1.n = 99;
-      expect(instance.$service.n).toBe(99); // mutations persist on the singleton
+      expect(instance.service.n).toBe(99); // mutations persist on the singleton
     });
   });
 

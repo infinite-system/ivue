@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import type { Task } from './Task';
 import type { TaskStatus } from './types';
 import { Workspace } from './Workspace';
@@ -13,12 +13,12 @@ class $TaskBoard {
     return ref<TaskStatus | null>(null);
   }
 
-  protected get $workspace() {
+  @cached protected get workspace() {
     return Workspace.Class.use();
   }
 
   tasksByStatus(status: TaskStatus) {
-    return this.$workspace.tasksByStatus(status);
+    return this.workspace.tasksByStatus(status);
   }
 
   hasTasks(status: TaskStatus) {
@@ -34,7 +34,7 @@ class $TaskBoard {
   }
 
   openTask(task: Task.Model) {
-    this.$workspace.openTask(task.id);
+    this.workspace.openTask(task.id);
   }
 
   startDrag(task: Task.Model) {
@@ -55,7 +55,7 @@ class $TaskBoard {
   }
 
   drop(status: TaskStatus) {
-    const task = this.$workspace.tasks.value.find(
+    const task = this.workspace.tasks.value.find(
       (candidate) => candidate.id === this.draggingTaskId.value
     );
     task?.setStatus(status);

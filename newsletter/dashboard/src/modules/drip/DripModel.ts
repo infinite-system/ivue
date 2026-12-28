@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -11,7 +11,7 @@ class $DripModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -43,7 +43,6 @@ class $DripModel {
     return `${twelveHour}${hour < 12 ? 'am' : 'pm'}`;
   }
 
-
   get loading() {
     return ref(true);
   }
@@ -65,7 +64,7 @@ class $DripModel {
       this.sendHourLocal.value = preview.sendHourLocal;
       this.defaultTimezone.value = preview.defaultTimezone;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }

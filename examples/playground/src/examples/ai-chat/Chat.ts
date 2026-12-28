@@ -7,7 +7,7 @@ import {
   watch,
   type ShallowUnwrapRef
 } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Static } from '../../Static';
 import { VirtualScroller } from '../virtual-scroller/VirtualScroller';
 import VirtualScrollerView from '../virtual-scroller/VirtualScroller.vue';
@@ -153,12 +153,8 @@ class $Chat extends KitContainer.$Class<Chat.Roles> {
   }
 
   /** the one clock every loader reads — owned here, disposed here */
-  protected get $clock() {
+  @cached get clock(): Clock.Model {
     return new Clock.Class();
-  }
-
-  get clock(): Clock.Model {
-    return this.$clock;
   }
 
   /** the reader's own offset (the position less the content's shifts) the last scroll read

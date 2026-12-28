@@ -2,7 +2,7 @@
 // typewriter headline, and owns the watch line that reports the counter's
 // changes. Same engine as the whole page.
 import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue';
-import { Reactive } from '../../../../lib/Reactive';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import { HeroCounter } from './HeroCounter';
 import { HeroTypewriter } from './HeroTypewriter';
 
@@ -13,26 +13,21 @@ class $IvueHero {
   }
 
   // HOSTED models — created on first touch, held for the life of the hero
-  protected get $counter() {
+  @cached get counter() {
     return new HeroCounter.Class();
   }
 
-  protected get $typewriter() {
+  @cached protected get typewriter() {
     return new HeroTypewriter.Class();
-  }
-
-  /** The counter, exposed for the template's dotted reads. */
-  get counter() {
-    return this.$counter;
   }
 
   // FORWARDED cells
   get count(): Ref<number> {
-    return this.$counter.count;
+    return this.counter.count;
   }
 
   get finaleText(): Ref<string> {
-    return this.$typewriter.finaleText;
+    return this.typewriter.finaleText;
   }
 
   // MUTABLE STATE — the watch line
@@ -51,7 +46,7 @@ class $IvueHero {
       () => this.count.value,
       (newCount, oldCount) => this.recordChange(newCount, oldCount)
     );
-    this.$typewriter.start();
+    this.typewriter.start();
   }
 
   recordChange(newCount: number, oldCount: number) {
@@ -60,9 +55,9 @@ class $IvueHero {
   }
 
   dispose() {
-    this.$typewriter.stop();
-    this.$typewriter.$stopEffects();
-    this.$counter.$stopEffects();
+    this.typewriter.stop();
+    this.typewriter.$stopEffects();
+    this.counter.$stopEffects();
   }
 }
 

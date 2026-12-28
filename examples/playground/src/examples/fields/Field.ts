@@ -8,12 +8,8 @@
 
 import type { PropType } from 'vue';
 
-import {
-  definePropTypes,
-  propsWithDefaults,
-  Reactive,
-  type ExtractPropDefaultTypes
-} from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults, type ExtractPropDefaultTypes } from '../../props';
 import { Static } from '../../Static';
 
 class $Field {

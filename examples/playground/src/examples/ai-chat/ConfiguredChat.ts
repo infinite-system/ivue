@@ -1,4 +1,4 @@
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import { Chat } from './Chat';
 import { ChatSettings } from './ChatSettings';
 
@@ -8,14 +8,14 @@ import { ChatSettings } from './ChatSettings';
 // A setting is a getter; precedence is inheritance order; the shipped
 // class never learns that settings exist.
 class $ConfiguredChat extends Chat.$Class {
-  protected get $settings(): ChatSettings.Model {
+  @cached protected get settings(): ChatSettings.Model {
     return ChatSettings.Class.use();
   }
 
   override get theme(): ChatSettings.Theme {
     return (
       (this.props.kit?.props?.theme as ChatSettings.Theme | undefined) ??
-      this.$settings.theme.value ??
+      this.settings.theme.value ??
       super.theme
     );
   }
@@ -23,18 +23,18 @@ class $ConfiguredChat extends Chat.$Class {
   override get density(): ChatSettings.Density {
     return (
       (this.props.kit?.props?.density as ChatSettings.Density | undefined) ??
-      this.$settings.density.value ??
+      this.settings.density.value ??
       super.density
     );
   }
 
   override get tree(): string {
-    return this.$settings.tree.value ?? super.tree;
+    return this.settings.tree.value ?? super.tree;
   }
 
   /** the open panel lives in the settings store, so it survives the remount a change of tree causes */
   override get sidebarTab() {
-    return this.$settings.sidebarTab;
+    return this.settings.sidebarTab;
   }
 }
 

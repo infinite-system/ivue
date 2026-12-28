@@ -98,7 +98,7 @@ describe('PressEditor', () => {
     expect(view.props.handlePaste!(view, textPaste, editor.state.doc.slice(0))).toBe(false);
     editor.emit('blur', { editor, event: new FocusEvent('blur'), transaction: editor.state.tr });
     expect(emitted.at(-1)).toEqual(['save']);
-    expect((model as unknown as { $app: AppStore.Instance }).$app.reportFailure).toBeTypeOf('function');
+    expect((model as unknown as { app: AppStore.Instance }).app.reportFailure).toBeTypeOf('function');
     model.dispose();
     expect(model.editor.value).toBeNull();
   });

@@ -1,53 +1,45 @@
 // InheritanceExample.ts — the route's ONE model. It hosts both product
 // chains and forwards the refs the template binds, so one instance drives
 // both panes and every label and action is named.
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import type { Ref } from 'vue';
 import { ComputedTaxedProduct } from './ComputedTaxedProduct';
 import { TaxedProduct } from './TaxedProduct';
 
 class $InheritanceExample {
   // HOSTED models — created on first touch, held for the life of the route
-  protected get $product() {
+  @cached get product() {
     return new TaxedProduct.Class();
   }
-  protected get $computedProduct() {
+  @cached get computedProduct() {
     return new ComputedTaxedProduct.Class();
-  }
-
-  /** The chains, exposed for the template's dotted reads. */
-  get product() {
-    return this.$product;
-  }
-  get computedProduct() {
-    return this.$computedProduct;
   }
 
   // FORWARDED cells — the plain-getter chain's refs
   get price(): Ref<number> {
-    return this.$product.price;
+    return this.product.price;
   }
   get discount(): Ref<number> {
-    return this.$product.discount;
+    return this.product.discount;
   }
   get taxRate(): Ref<number> {
-    return this.$product.taxRate;
+    return this.product.taxRate;
   }
 
   // FORWARDED cells — the computed chain's refs
   get computedPrice(): Ref<number> {
-    return this.$computedProduct.price;
+    return this.computedProduct.price;
   }
   get computedDiscount(): Ref<number> {
-    return this.$computedProduct.discount;
+    return this.computedProduct.discount;
   }
   get computedTaxRate(): Ref<number> {
-    return this.$computedProduct.taxRate;
+    return this.computedProduct.taxRate;
   }
 
   // DERIVED — the labels, named
   get receiptLines() {
-    return this.$product.receipt();
+    return this.product.receipt();
   }
   get discountPercent() {
     return Math.round(this.discount.value * 100);
@@ -56,16 +48,16 @@ class $InheritanceExample {
     return Math.round(this.taxRate.value * 100);
   }
   get totalLabel() {
-    return this.$product.total.toFixed(2);
+    return this.product.total.toFixed(2);
   }
   get computedBaseTotalLabel() {
-    return this.$computedProduct.baseTotal.toFixed(2);
+    return this.computedProduct.baseTotal.toFixed(2);
   }
   get computedDiscountedTotalLabel() {
-    return this.$computedProduct.discountedTotal.toFixed(2);
+    return this.computedProduct.discountedTotal.toFixed(2);
   }
   get computedTotalLabel() {
-    return this.$computedProduct.total.value.toFixed(2);
+    return this.computedProduct.total.value.toFixed(2);
   }
 
   // ACTIONS — one per button, on the chain they touch

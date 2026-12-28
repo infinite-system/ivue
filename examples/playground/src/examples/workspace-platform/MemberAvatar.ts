@@ -1,7 +1,8 @@
 // MemberAvatar.ts — a member chip's model: the size class, the color
 // swatch, and the name/initials with their "unassigned" fallbacks.
 import type { PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../props';
 import { Static } from '../../Static';
 import type { Member } from './Member';
 

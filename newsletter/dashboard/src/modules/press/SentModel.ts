@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { onMounted, ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -13,7 +13,7 @@ class $SentModel {
     onMounted(() => this.load());
   }
 
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -52,7 +52,7 @@ class $SentModel {
     try {
       this.rows.value = await Api.Class.pressPostings();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -87,7 +87,7 @@ class $SentModel {
   }
 
   openPiece(row: Api.PressPosting) {
-    if (row.pieceId) this.$app.openPiece(row.pieceId);
+    if (row.pieceId) this.app.openPiece(row.pieceId);
   }
 }
 

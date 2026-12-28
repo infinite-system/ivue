@@ -139,6 +139,8 @@ export default defineConfig({
     // Source tabs load on demand: one highlighted chunk per file, imported
     // when its tab opens (see plugins/lazy-source.mjs and LazyCodeGroup).
     plugins: [lazySourcePlugin()],
+    // A browser reads no decorator yet: `@cached` is compiled for one, in dev too
+    esbuild: { target: 'es2022' },
     define: {
       __IVUE_DEPLOYED_COMMIT__: JSON.stringify(deployedCommit),
     },

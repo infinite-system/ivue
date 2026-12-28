@@ -1,27 +1,27 @@
 // DemoPointer.ts — the docs demo's ONE model: it hosts the playground's
 // Pointer (a class hosting useMouse) and the two presentation composables
-// that map page coordinates into the pad, behind `$`-getters.
+// that map page coordinates into the pad, behind `@cached` getters.
 import { ref, type Ref } from 'vue';
 import { useElementBounding, useWindowScroll } from '@vueuse/core';
-import { Reactive } from '../../../../lib/Reactive';
+import { cached, Reactive } from '../../../../lib/Reactive';
 import { Pointer } from '../../../../examples/playground/src/examples/composable/Pointer';
 
 class $DemoPointer {
   constructor() {
     // First touch INSIDE setup: useMouse's listeners land in the
     // component's scope and are cleaned up on unmount.
-    void this.$pointer;
+    void this.pointer;
   }
 
-  protected get $pointer() {
+  @cached protected get pointer() {
     return new Pointer.Class();
   }
 
   // presentation composables — created on first touch, cached for life
-  protected get $bounds() {
+  @cached protected get bounds() {
     return useElementBounding(this.padEl);
   }
-  protected get $scroll() {
+  @cached protected get scroll() {
     return useWindowScroll();
   }
 
@@ -32,27 +32,27 @@ class $DemoPointer {
 
   // FORWARDED cells — the Pointer's refs, same cells
   get x(): Ref<number> {
-    return this.$pointer.x;
+    return this.pointer.x;
   }
   get y(): Ref<number> {
-    return this.$pointer.y;
+    return this.pointer.y;
   }
 
   // DERIVED — plain getters
   get pageX() {
-    return this.$pointer.pageX;
+    return this.pointer.pageX;
   }
   get pageY() {
-    return this.$pointer.pageY;
+    return this.pointer.pageY;
   }
   get localX() {
-    return this.x.value - (this.$bounds.left.value + this.$scroll.x.value);
+    return this.x.value - (this.bounds.left.value + this.scroll.x.value);
   }
   get localY() {
-    return this.y.value - (this.$bounds.top.value + this.$scroll.y.value);
+    return this.y.value - (this.bounds.top.value + this.scroll.y.value);
   }
   get inside() {
-    const bounds = this.$bounds;
+    const bounds = this.bounds;
     return (
       bounds.width.value > 0 &&
       this.localX >= 0 &&

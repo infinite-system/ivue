@@ -1,12 +1,12 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { onMounted, ref, watch } from 'vue';
+import { Reactive } from '../../../../../../lib/Reactive';
 import {
   definePropTypes,
   propsWithDefaults,
-  Reactive,
   type ExtractEmitTypes,
-  type ExtractPropDefaultTypes
-} from '../../../../../../lib/Reactive';
+  type ExtractPropDefaultTypes,
+} from '../../../../../../lib/props';
 import { nestedProps } from '../../../../../../lib/nestedProps';
 import { Static } from '../../../../../../lib/Static';
 import type { Kit } from '@kit/Kit';

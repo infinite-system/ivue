@@ -1,7 +1,8 @@
 // IconBadge.ts — the variant. It ADDS one prop, RE-TUNES one default, and
 // inherits the rest by `super` — the compiler checks every override.
 import type { ExtractPropTypes } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../ivue';
+import { Reactive } from '../../ivue';
+import { definePropTypes, propsWithDefaults } from '../../props';
 import { Static } from '../../Static';
 import { Badge } from './Badge';
 

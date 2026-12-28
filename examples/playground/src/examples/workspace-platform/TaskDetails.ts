@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { Reactive } from '../../ivue';
+import { cached, Reactive } from '../../ivue';
 import type { Task } from './Task';
 import type { TaskPriority, TaskStatus } from './types';
 import { Workspace } from './Workspace';
@@ -11,7 +11,7 @@ class $TaskDetails {
     return ref('');
   }
 
-  protected get $workspace() {
+  @cached protected get workspace() {
     return Workspace.Class.use();
   }
 
@@ -20,7 +20,7 @@ class $TaskDetails {
   }
 
   get members() {
-    return this.$workspace.members.value;
+    return this.workspace.members.value;
   }
 
   get isCommentSubmitDisabled() {
@@ -28,11 +28,11 @@ class $TaskDetails {
   }
 
   memberById(memberId: string) {
-    return this.$workspace.memberById(memberId);
+    return this.workspace.memberById(memberId);
   }
 
   close() {
-    this.$workspace.closeTask();
+    this.workspace.closeTask();
   }
 
   updateTitle(event: Event) {

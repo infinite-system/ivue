@@ -1,5 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { definePropTypes, propsWithDefaults, Reactive } from '../../../../lib/Reactive';
+import { Reactive } from '../../../../lib/Reactive';
+import { definePropTypes, propsWithDefaults } from '../../../../lib/props';
 import { Static } from '../../../../lib/Static';
 
 // A commenter's identicon, drawn from the Worker's avatar seed — a

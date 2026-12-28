@@ -1,4 +1,4 @@
-import { Reactive } from 'ivue';
+import { cached, Reactive } from 'ivue';
 import { ref, shallowRef } from 'vue';
 import { Api } from '../platform/Api';
 import { AppStore } from '../app/AppStore';
@@ -13,7 +13,7 @@ class $ListsModel {
   }
 
   // the app store — resolved and cached on first touch (store pattern)
-  protected get $app() {
+  @cached protected get app() {
     return AppStore.Class.use();
   }
 
@@ -106,7 +106,7 @@ class $ListsModel {
       this.lists.value = lists;
       this.settings.value = settings;
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.loading.value = false;
     }
@@ -157,10 +157,10 @@ class $ListsModel {
     this.busy.value = true;
     try {
       const message = await action();
-      this.$app.notify(message, 'success');
+      this.app.notify(message, 'success');
       await this.refresh();
     } catch (error) {
-      this.$app.reportFailure(error);
+      this.app.reportFailure(error);
     } finally {
       this.busy.value = false;
     }

@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { Reactive } from '../Reactive';
+import { cached } from '../cached';
 import { Kernel } from '../kernel';
 
 describe('Reactive adversarial boundaries', () => {
@@ -127,11 +128,11 @@ describe('Reactive adversarial boundaries', () => {
     expect(attempts).toBe(2);
   });
 
-  it('caches an undefined $-singleton result instead of rerunning it', () => {
+  it('caches an undefined @cached result instead of rerunning it', () => {
     const factory = vi.fn(() => undefined);
 
     class $Store {
-      get $optionalService() {
+      @cached get optionalService() {
         return factory();
       }
     }
@@ -139,8 +140,8 @@ describe('Reactive adversarial boundaries', () => {
     const Store = Reactive($Store);
     const store = new Store();
 
-    expect(store.$optionalService).toBeUndefined();
-    expect(store.$optionalService).toBeUndefined();
+    expect(store.optionalService).toBeUndefined();
+    expect(store.optionalService).toBeUndefined();
     expect(factory).toHaveBeenCalledTimes(1);
   });
 

@@ -4,12 +4,11 @@ import {
   toRaw,
   watch,
   watchEffect,
-  type ExtractPropTypes,
   type Ref,
 } from 'vue';
-import { clone } from './clone';
+import { CACHED } from './cached';
 
-export { clone } from './clone';
+export { cached } from './cached';
 
 /**
  * Constants & Helpers
@@ -87,7 +86,13 @@ function convertToLazyBoundMethod(
     configurable: true,
     enumerable: false,
     get(this: any) {
-      const raw = resolveRaw(this);
+      // Bound already, and asked of the instance itself: one lookup
+      let raw = this;
+      if (this.__v_raw === undefined && this[RAW] === this) {
+        const bound = this[superKey];
+        if (typeof bound === 'function') return bound;
+      } else raw = resolveRaw(this);
+
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
     },
     set(this: any, newFn: any) {
@@ -104,66 +109,74 @@ function convertToLazyBoundMethod(
  * computed() (a ComputedRef IS a Ref) — is cached under the instance symbol
  * (stable reactive identity); a getter that returns a plain value
  * de-optimizes back to a native getter on the prototype, removing all
- * overhead for future instances.
+ * overhead for future instances. One marked `@cached` keeps whatever it
+ * returns, a Ref or not, read the way a Ref cell is.
  */
 function convertToLazyRef(
   proto: any,
   key: string,
   superKey: symbol,
-  originalGetter: (this: any) => any,
+  getter: (this: any) => any,
   originalSetter: ((this: any, v: any) => any) | undefined,
 ) {
-  // Optimization: Properties starting with $ are assumed singletons.
-  const cacheWhole = key[0] === '$';
-
-  const newGetter = function (this: any) {
-    const raw = resolveRaw(this);
-
-    // 1. Check cache
-    if (superKey in raw) return raw[superKey];
-
-    // 2. Execute original
-    const result = originalGetter.call(raw);
-
-    // 3. Handle result
-    if (cacheWhole) {
-      // Cache result forever (Singleton pattern)
-      raw[superKey] = result;
-      return result;
-    }
-
-    if (isRef(result)) {
-      // Cache Ref instance (Reactivity pattern)
-      raw[superKey] = result;
-    } else {
-      // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
-      // prototype, removing the wrapper overhead for all future instances.
-      defineProperty(proto, key, {
-        configurable: true,
-        enumerable: false,
-        get(this: any) {
-          return originalGetter.call(resolveRaw(this));
-        },
-        set: originalSetter
-          ? function (this: any, v: any) {
-              return originalSetter.call(resolveRaw(this), v);
-            }
-          : undefined,
-      });
-    }
-
-    return result;
-  };
+  const cachedGetter = (getter as any)[CACHED];
+  let isCached = cachedGetter !== undefined;
+  const originalGetter = cachedGetter ?? getter;
+  const set =
+    originalSetter &&
+    function (this: any, v: any) {
+      return originalSetter.call(resolveRaw(this), v);
+    };
 
   defineProperty(proto, key, {
     configurable: true,
     enumerable: false,
-    get: newGetter,
-    set: originalSetter
-      ? function (this: any, v: any) {
-          return originalSetter.call(resolveRaw(this), v);
-        }
-      : undefined,
+    get(this: any) {
+      // The way nearly every read goes: `this` is the instance itself, and the
+      // cell is there. A Vue proxy is told apart first, since a lookup through it
+      // is tracked, and hands a Ref out unwrapped.
+      // An object made of a proxy (Object.create) says nothing of it; that it is
+      // not the instance the cells were stored on, it can't hide.
+      let raw = this;
+      if (this.__v_raw === undefined && this[RAW] === this) {
+        const cell = this[superKey];
+        if (
+          cell !== undefined &&
+          cell !== null &&
+          (cell.__v_isRef === true || isCached)
+        )
+          return cell;
+      } else raw = resolveRaw(this);
+
+      // 1. Check cache
+      if (superKey in raw) return raw[superKey];
+
+      // 2. Execute original
+      let result = originalGetter.call(raw);
+      if (result?.[CACHED] === CACHED) {
+        isCached = true;
+        result = result.value;
+      }
+
+      // 3. Handle result
+      if (isCached || isRef(result)) {
+        raw[superKey] = result;
+      } else {
+        // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
+        // prototype, removing the wrapper overhead for all future instances.
+        defineProperty(proto, key, {
+          configurable: true,
+          enumerable: false,
+          get(this: any) {
+            return originalGetter.call(resolveRaw(this));
+          },
+          set,
+        });
+      }
+
+      return result;
+    },
+    set,
   });
 }
 
@@ -192,6 +205,7 @@ export function Reactive<C extends new (...args: any) => any>(
     if (hasOwn(prototype, PROCESSED)) continue;
 
     const names = getOwnPropertyNames(prototype);
+
     const cacheKeys: symbol[] = [];
 
     for (const key of names) {
@@ -212,11 +226,8 @@ export function Reactive<C extends new (...args: any) => any>(
       }
     }
 
-    // Mark this prototype level as processed; the marker carries the
-    // level's engine cache keys (see PROCESSED above).
-    defineProperty(prototype, PROCESSED, {
-      value: cacheKeys,
-    });
+    // The marker carries the level's engine cache keys (see PROCESSED above).
+    defineProperty(prototype, PROCESSED, { value: cacheKeys });
   }
 
   // Inject the $watch/$watchEffect/$stopEffects helpers. The guard is an
@@ -227,36 +238,25 @@ export function Reactive<C extends new (...args: any) => any>(
   // that calls $stopEffects() itself — ivue never auto-calls user code).
   if (!hasOwn(targetClass.prototype, '$stopEffects')) {
     /**
-     * Register a watcher in this instance's lazily-created effect scope.
-     * The scope is allocated only on first use, so pure-data classes that
-     * never watch pay nothing. Has the same signature as Vue's `watch`.
+     * `$watch` and `$watchEffect`: Vue's own, with their signatures, in this
+     * instance's effect scope. The scope is made at the first use, so a class
+     * that never watches pays nothing.
      */
-    defineProperty(targetClass.prototype, '$watch', {
-      enumerable: false,
-      configurable: true,
-      writable: true,
-      value: function (this: any, ...args: any[]) {
-        const raw = resolveRaw(this);
-        const scope =
-          raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
-        return scope.run(() => (watch as any)(...args));
-      },
-    });
-
-    /**
-     * Register a watchEffect in the same lazy per-instance scope.
-     */
-    defineProperty(targetClass.prototype, '$watchEffect', {
-      enumerable: false,
-      configurable: true,
-      writable: true,
-      value: function (this: any, ...args: any[]) {
-        const raw = resolveRaw(this);
-        const scope =
-          raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
-        return scope.run(() => (watchEffect as any)(...args));
-      },
-    });
+    for (const [name, register] of [
+      ['$watch', watch],
+      ['$watchEffect', watchEffect],
+    ] as Array<[string, (...args: any[]) => unknown]>)
+      defineProperty(targetClass.prototype, name, {
+        enumerable: false,
+        configurable: true,
+        writable: true,
+        value: function (this: any, ...args: any[]) {
+          const raw = resolveRaw(this);
+          const scope =
+            raw[SCOPE] ?? (raw[SCOPE] = effectScope(true /* detached */));
+          return scope.run(() => register(...args));
+        },
+      });
 
     /**
      * Tear down the instance: stop its effect scope (any watchers created via
@@ -289,12 +289,8 @@ export function Reactive<C extends new (...args: any) => any>(
             // remove only those known keys.
             let prototype = getPrototypeOf(raw);
             while (prototype && prototype !== objectPrototype) {
-              const cacheKeys = prototype[PROCESSED] as
-                | readonly symbol[]
-                | undefined;
-              if (cacheKeys) {
-                for (const cacheKey of cacheKeys) delete raw[cacheKey];
-              }
+              for (const cacheKey of prototype[PROCESSED] ?? [])
+                delete raw[cacheKey];
               prototype = getPrototypeOf(prototype);
             }
           }
@@ -304,109 +300,6 @@ export function Reactive<C extends new (...args: any) => any>(
   }
 
   return targetClass as any;
-}
-
-/**
- * Vue props interface in defineComponent() style.
- */
-export type VuePropsObject = Record<
-  string,
-  { type: any; default?: any; required?: boolean }
->;
-
-/**
- * Vue Props with default properties declared as existing and having values.
- */
-export type VuePropsWithDefaults<T extends VuePropsObject> = {
-  [K in keyof T]: {
-    type: T[K]['type'];
-    default: T[K]['default'];
-    required?: boolean;
-  };
-};
-
-/**
- * Determines if the value is a JavaScript Class.
- * Note that class is a class function in JavaScript.
- *
- * @param val Any value
- * @returns boolean If it's a JavaScript Class returns true
- */
-export function isClass(val: any): boolean {
-  if (typeof val !== 'function') return false; // Not a function, so not a class function either
-
-  if (!val.prototype) return false; // Arrow function, so not a class
-
-  // Finally -> distinguish between a normal function and a class function
-  if (getOwnPropertyDescriptor(val, 'prototype')?.writable) {
-    // Has writable prototype
-    return false; // Normal function
-  } else {
-    return true; // Class -> Not a function
-  }
-}
-/**
- * Creates props with defaults in defineComponent() style.
- *
- * Merge defaults regular object with Vue types object
- * declared in defineComponent() style.
- *
- * This is made so that the defaults can be declared "as they are"
- * without requiring objects to be function callbacks returning an object.
- *
- * // You don't need to wrap objects in () => ({ nest: { nest :{} } })
- * // You can just delcare them normally.
- * const defaults = {
- *    nest: {
- *      nest
- *    }
- * }
- *
- * This function will create the Vue expected callbacks for Objects, Arrays & Classes
- * but leave primitive properties and functions intact so that
- * the final object is fully defineComponent() style compatible.
- *
- * The default cloner copies acyclic plain-object and array trees while
- * retaining callbacks, class constructors and opaque objects by reference.
- * For independent Map/Set/Date values or cyclic data, pass a `customCloner`
- * such as `structuredClone` when the values support it.
- *
- * @param defaults Regular object of default key -> values
- * @param typedProps Props declared in defineComponent() style with type and possibly required declared, but without default
- * @param customCloner Optional cloner used for object/array defaults (defaults to clone)
- * @returns Props declared in defineComponent() style with all properties having default property declared.
- */
-export function propsWithDefaults<T extends VuePropsObject>(
-  defaults: Record<string, any>,
-  typedProps: T,
-  // Optional: Choose different ownership semantics for opaque objects or cycles.
-  customCloner?: (val: any) => any,
-): VuePropsWithDefaults<T> {
-  // NON-MUTATING: descriptor objects are routinely SHARED between props
-  // maps (`{ ...baseParamsTypes, extra }` — the spread copies the outer
-  // object but every inner `{ type }` descriptor stays the same reference).
-  // Writing `.default` in place would silently rewrite the base component's
-  // defaults; each descriptor is copied instead.
-  const result: Record<string, any> = {};
-  for (const prop in typedProps) {
-    const def = defaults?.[prop];
-    const typed = typedProps[prop];
-    result[prop] = { ...typed };
-
-    if (typed.required || def === undefined) continue;
-
-    if (typeof def === 'object' && def !== null) {
-      result[prop].default = () =>
-        customCloner ? customCloner(def) : clone(def);
-    } else {
-      if (isClass(def)) {
-        result[prop].default = () => def;
-      } else {
-        result[prop].default = def;
-      }
-    }
-  }
-  return result as VuePropsWithDefaults<T>;
 }
 
 /**
@@ -460,91 +353,3 @@ export type ReactiveInstance<T> = T & WritableGetters<T> & ReactiveHelpers;
 export type ReactiveClass<C extends new (...args: any) => any> = {
   [Key in keyof C]: C[Key];
 } & (new (...args: ConstructorParameters<C>) => ReactiveInstance<InstanceType<C>>);
-
-/**
- * Component-authoring type utilities (types only — erased at build time).
- * These complement `propsWithDefaults` for the params/defaults component
- * architecture: object-declared emits, extensible slots, and precise
- * handler-parameter extraction.
- */
-
-/** Any JavaScript function of any type. */
-export type AnyFn = (...args: any[]) => any;
-
-/** Convert Record to Union Type. */
-export type RecordToUnion<T extends Record<string, any>> = T[keyof T];
-
-/** Gets object T property by key K. */
-export type ValueOf<T extends Record<any, any>, K extends keyof T> = T[K];
-
-/** Convert Union Type to Intersection Type. */
-export type UnionToIntersection<U> = (
-  U extends any ? (k: U) => void : never
-) extends (k: infer I) => void
-  ? I
-  : never;
-
-/** Prefix keys of an interface T with a prefix P. */
-export type PrefixKeys<T, P extends string | undefined = undefined> = {
-  [K in Extract<keyof T, string> as P extends string ? `${P}${K}` : K]: T[K];
-};
-
-/** Extracts object-declared emit validators into the emit-function interface. */
-export type ExtractEmitTypes<T extends Record<string, any>> =
-  UnionToIntersection<
-    RecordToUnion<{
-      [K in keyof T]: (evt: K, ...args: Parameters<T[K]>) => void;
-    }>
-  >;
-
-/**
- * Extract properties as all-assigned (non-optional) because every one of
- * them carries a default — the honesty check: a declared type without a
- * default is a compile error. Props declared `required: true` are FILTERED
- * OUT automatically (a required prop can never carry a default —
- * propsWithDefaults skips them at runtime), so no manual `Omit` is needed;
- * a deliberately default-free OPTIONAL prop is declared `key: undefined`,
- * stating the ruling in the defaults object itself. The `required: true`
- * literal survives `typeof` only through generic inference — declare the
- * types map with `definePropTypes({...})`, never as a bare object const.
- */
-export type ExtractPropDefaultTypes<O> = {
-  [K in keyof O as O[K] extends { required: true }
-    ? never
-    : K]: K extends keyof ExtractPropTypes<O> ? ExtractPropTypes<O>[K] : never;
-};
-
-/**
- * Identity helper for a prop-TYPES map. Exists for one reason: in a bare
- * `const propsTypes = {...}`, TypeScript widens `required: true` to
- * `boolean`, which blinds ExtractPropDefaultTypes' required-key filter —
- * generic inference through this call preserves the literal. Costs
- * nothing at runtime.
- */
-export function definePropTypes<T extends VuePropsObject>(types: T): T {
-  return types;
-}
-
-/**
- * Extend a slots interface T with prefixed 'before--' & 'after--' slots to
- * create fully extensible wrapped components.
- */
-export type ExtendSlots<T> = PrefixKeys<T, 'before--'> &
-  T &
-  PrefixKeys<T, 'after--'>;
-
-/** Get function arguments Parameters<F> parameter by index K. */
-export type FnParameter<F extends AnyFn, K extends number> = Parameters<F>[K];
-
-/** Get interface T property K's function arguments as Parameters. */
-export type IFnParameters<
-  T extends Record<any, any>,
-  K extends string,
-> = Parameters<Required<Pick<T, K>>[K]>;
-
-/** Get interface T property P's function parameter by index K. */
-export type IFnParameter<
-  T extends Record<any, any>,
-  P extends keyof T,
-  K extends number,
-> = FnParameter<NonNullable<T[P]> extends AnyFn ? NonNullable<T[P]> : never, K>;
