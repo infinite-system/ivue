@@ -6,7 +6,7 @@ import {
   watchEffect,
   type Ref,
 } from 'vue';
-import { CACHED } from './cached';
+import { CACHED, takeReturned } from './cached';
 
 export { cached } from './cached';
 
@@ -50,8 +50,8 @@ const PROCESSED = Symbol.for('ivue.processed');
  * and fall back to the pointer, normalized with `toRaw()`, for everything
  * `toRaw()` cannot see through.
  */
-function resolveRaw(self: any) {
-  const unwrapped = toRaw(self);
+function resolveRaw(self: any, inner = self.__v_raw) {
+  const unwrapped = inner ? toRaw(inner) : self;
   if (unwrapped !== self) {
     // Genuine Vue reactive proxy. Stamp the back-pointer (once, directly on
     // the raw — no proxy set traps) so foreign proxy chains can still
@@ -87,11 +87,12 @@ function convertToLazyBoundMethod(
     enumerable: false,
     get(this: any) {
       // Bound already, and asked of the instance itself: one lookup
+      const inner = this.__v_raw;
       let raw = this;
-      if (this.__v_raw === undefined && this[RAW] === this) {
+      if (inner === undefined && this[RAW] === this) {
         const bound = this[superKey];
         if (typeof bound === 'function') return bound;
-      } else raw = resolveRaw(this);
+      } else raw = resolveRaw(this, inner);
 
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
     },
@@ -120,8 +121,8 @@ function convertToLazyRef(
   originalSetter: ((this: any, v: any) => any) | undefined,
 ) {
   const cachedGetter = (getter as any)[CACHED];
-  let isCached = cachedGetter !== undefined;
-  const originalGetter = cachedGetter ?? getter;
+  /** Whether an instance has stored what this getter returned: from then on it is no plain getter. */
+  let isStored = false;
   const set =
     originalSetter &&
     function (this: any, v: any) {
@@ -137,38 +138,35 @@ function convertToLazyRef(
       // is tracked, and hands a Ref out unwrapped.
       // An object made of a proxy (Object.create) says nothing of it; that it is
       // not the instance the cells were stored on, it can't hide.
+      const inner = this.__v_raw;
       let raw = this;
-      if (this.__v_raw === undefined && this[RAW] === this) {
+      if (inner === undefined && this[RAW] === this) {
+        // Only what is to be kept is ever stored, so it is handed out unasked:
+        // a value may refuse every question, as another site's window does.
         const cell = this[superKey];
-        if (
-          cell !== undefined &&
-          cell !== null &&
-          (cell.__v_isRef === true || isCached)
-        )
-          return cell;
-      } else raw = resolveRaw(this);
+        if (cell !== undefined) return cell;
+      } else raw = resolveRaw(this, inner);
 
       // 1. Check cache
       if (superKey in raw) return raw[superKey];
 
       // 2. Execute original
-      let result = originalGetter.call(raw);
-      if (result?.[CACHED] === CACHED) {
-        isCached = true;
-        result = result.value;
-      }
+      if (cachedGetter) return (raw[superKey] = cachedGetter.call(raw));
+      takeReturned();
+      const result = getter.call(raw);
 
       // 3. Handle result
-      if (isCached || isRef(result)) {
+      if (takeReturned() === result || isRef(result)) {
+        isStored = true;
         raw[superKey] = result;
-      } else {
+      } else if (!isStored) {
         // DE-OPTIMIZATION: It's just a value. Restore a native getter on the
         // prototype, removing the wrapper overhead for all future instances.
         defineProperty(proto, key, {
           configurable: true,
           enumerable: false,
           get(this: any) {
-            return originalGetter.call(resolveRaw(this));
+            return getter.call(resolveRaw(this));
           },
           set,
         });

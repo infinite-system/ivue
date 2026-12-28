@@ -114,12 +114,73 @@ it('is known to the engine from another copy of ivue: that of `ivue/extras`', as
     @copy.cached get kept(): object {
       return {};
     }
-    get returned(): object {
-      return copy.cached({ by: 'copy' });
-    }
   }
   const one = new (Reactive($Page))();
   expect(one.kept).toBe(one.kept);
-  expect(one.returned).toEqual({ by: 'copy' });
-  expect(one.returned).toBe(one.returned);
+});
+it('is handed out whatever it is, one that refuses every question too', () => {
+  const refuses = new Proxy(
+    {},
+    {
+      get() {
+        throw new Error('asked');
+      },
+    },
+  );
+  class $Frame {
+    @cached get marked(): object {
+      return refuses;
+    }
+    get returned(): object {
+      return cached(refuses);
+    }
+  }
+  const one = new (Reactive($Frame))();
+  for (const name of ['marked', 'returned'] as const)
+    expect([one[name] === refuses, one[name] === refuses]).toEqual([true, true]);
+});
+it('returned by one instance and not by another, is each one’s own', () => {
+  class $Shop {
+    constructor(public open: boolean) {}
+    get shop(): object | null {
+      return this.open ? cached({}) : null;
+    }
+  }
+  const Shop = Reactive($Shop);
+  const [open, shut] = [new Shop(true), new Shop(false)];
+  const kept = open.shop;
+  expect(shut.shop).toBe(null);
+  expect(open.shop).toBe(kept);
+  shut.open = true;
+  expect(shut.shop).toEqual({});
+  expect(shut.shop).toBe(shut.shop);
+});
+it('returned after a plain value is that value, and nothing of the engine’s', () => {
+  class $Late {
+    ready = false;
+    get shop(): object | null {
+      return this.ready ? cached({ name: 'Oslo' }) : null;
+    }
+  }
+  const late = new (Reactive($Late))();
+  expect(late.shop).toBe(null);
+  late.ready = true;
+  expect(late.shop).toEqual({ name: 'Oslo' });
+});
+it('called where no getter returns it, keeps no other getter’s value', () => {
+  class $Page {
+    get list(): number[] {
+      cached(null);
+      return [1];
+    }
+    get none() {
+      return null;
+    }
+  }
+  const page = new (Reactive($Page))();
+  cached(null);
+  expect(page.none).toBe(null);
+  expect(Object.getOwnPropertySymbols(page)).toHaveLength(1); // the engine's own mark alone
+  expect(page.list).not.toBe(page.list);
+  expect(page.none).toBe(null);
 });

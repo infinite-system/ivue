@@ -1,9 +1,19 @@
 /**
- * The mark `Reactive()` knows a kept value by, one for every copy of ivue in a
- * page: under it a `@cached` getter has what it computes, and a value returned
- * through `cached()` has the mark itself.
+ * Under this a `@cached` getter has what it computes, so `Reactive()` stores and
+ * reads an instance's the way it does a Ref cell. One for every copy of ivue.
  */
 export const CACHED = Symbol.for('ivue.cached');
+
+/** Nothing was returned through `cached()`. */
+const NOTHING = {};
+let returned: unknown = NOTHING;
+
+/** What was last handed through `cached()`, and forgets it: asked before a getter runs, and after. */
+export function takeReturned(): unknown {
+  const last = returned;
+  returned = NOTHING;
+  return last;
+}
 
 /**
  * A getter whose result is stored: worked out at the first read, and handed out
@@ -61,7 +71,7 @@ export function cached(
   contextOrKey?: GetterContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
-  if (!contextOrKey) return { [CACHED]: CACHED, value: getterOrTarget };
+  if (!contextOrKey) return (returned = getterOrTarget);
 
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,

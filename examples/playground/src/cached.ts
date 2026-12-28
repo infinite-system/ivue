@@ -1,9 +1,19 @@
 /**
- * The mark `Reactive()` knows a kept value by, one for every copy of ivue in a
- * page: under it a `@cached` getter has what it computes, and a value returned
- * through `cached()` has the mark itself.
+ * Under this a `@cached` getter has what it computes, so `Reactive()` stores and
+ * reads an instance's the way it does a Ref cell. One for every copy of ivue.
  */
 export const CACHED = Symbol.for('ivue.cached');
+
+/** Nothing was returned through `cached()`. */
+const NOTHING = {};
+let returned: unknown = NOTHING;
+
+/** What was last handed through `cached()`, and forgets it: asked before a getter runs, and after. */
+export function takeReturned(): unknown {
+  const last = returned;
+  returned = NOTHING;
+  return last;
+}
 
 /**
  * A getter whose result is stored: worked out at the first read, and handed out
@@ -48,7 +58,7 @@ export const CACHED = Symbol.for('ivue.cached');
  */
 export function cached<Value>(
   getter: () => Value,
-  context: ClassGetterDecoratorContext,
+  context: GetterContext,
 ): () => Value;
 export function cached(
   target: object,
@@ -58,17 +68,17 @@ export function cached(
 export function cached<Value>(value: Value): Value;
 export function cached(
   getterOrTarget: unknown,
-  contextOrKey?: ClassGetterDecoratorContext | string | symbol,
+  contextOrKey?: GetterContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
-  if (!contextOrKey) return { [CACHED]: CACHED, value: getterOrTarget };
+  if (!contextOrKey) return (returned = getterOrTarget);
 
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,
   ) => unknown;
   const name = descriptor
     ? contextOrKey
-    : (contextOrKey as ClassGetterDecoratorContext).name;
+    : (contextOrKey as GetterContext).name;
   const storedUnder = Symbol(String(name));
 
   function read(this: object): unknown {
@@ -86,6 +96,12 @@ export function cached(
   (read as unknown as Record<symbol, unknown>)[CACHED] = compute;
 
   return descriptor ? { ...descriptor, get: read } : read;
+}
+
+/** What a standard decorator is told of a getter, by the part read here: no compiler library is asked for. */
+export interface GetterContext {
+  readonly kind: 'getter';
+  readonly name: string | symbol;
 }
 
 interface Stored {
