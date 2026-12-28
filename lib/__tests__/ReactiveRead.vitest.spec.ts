@@ -7,6 +7,7 @@ import {
   readonly,
   ref,
   shallowReactive,
+  shallowReadonly,
   shallowRef,
   watchEffect,
   type Ref,
@@ -185,4 +186,12 @@ it('a ref that holds a ref loses one layer, and never two, through an object mad
   expect(isRef(first)).toBe(true);
   expect(made.holder).toBe(first);
   expect(made.holder.value).toBe(5);
+});
+
+// Vue's own name, and no public one: `Reactive()` reads it once to tell a proxy from the instance itself.
+it('is told a proxy from the instance by what Vue answers to __v_raw', () => {
+  const raw: { __v_raw?: unknown } = {};
+  expect(raw.__v_raw).toBe(undefined);
+  for (const wrap of [reactive, shallowReactive, readonly, shallowReadonly])
+    expect((wrap(raw) as typeof raw).__v_raw, wrap.name).toBe(raw);
 });
