@@ -65,10 +65,10 @@ the way a ref is, and a read costs no more:
 
 | Nanoseconds a read, over 1,000 objects | |
 | --- | --- |
-| A ref | 5.0 |
-| A bound method | 4.6 |
-| A `@cached` value | 1.9 |
-| A ref read through `reactive()`, one object | 52 |
+| A ref | 4.1 |
+| A bound method | 5.7 |
+| A `@cached` value | 2.3 |
+| A ref read through `reactive()`, one object | 47 |
 
 Measured in Chromium 149, the median of nine rounds. The last row is why an
 instance is never wrapped in `reactive()` for its own class. Each read would go
