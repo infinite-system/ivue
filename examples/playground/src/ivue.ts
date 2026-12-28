@@ -288,7 +288,7 @@ export function Reactive<C extends new (...args: any) => any>(
             // remove only those known keys.
             let prototype = getPrototypeOf(raw);
             while (prototype && prototype !== objectPrototype) {
-              for (const cacheKey of prototype[PROCESSED])
+              for (const cacheKey of prototype[PROCESSED] ?? [])
                 delete raw[cacheKey];
               prototype = getPrototypeOf(prototype);
             }

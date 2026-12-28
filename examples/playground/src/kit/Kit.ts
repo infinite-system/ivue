@@ -38,12 +38,12 @@ class $Kit {
   ): Space & Kit.Derived<Space, P> {
     const Base = namespace.$Class as Kit.NamespaceClass;
     const merged = this.freeze(this.merge(Base.kit ?? {}, patch as Kit.Patch));
-    const $Class = class extends Base {
+    class Derived extends Base {
       @cached static override get kit() {
         return merged;
       }
-    };
-    const derived = { $Class, Class: Reactive($Class), derivedFrom: namespace, patch, layer };
+    }
+    const derived = { $Class: Derived, Class: Reactive(Derived), derivedFrom: namespace, patch, layer };
     return { ...namespace, ...derived } as unknown as Space & Kit.Derived<Space, P>;
   }
 

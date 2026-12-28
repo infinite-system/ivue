@@ -379,6 +379,7 @@ value through `cached()`, as it returns a `ref()`; a class's own constants are s
 
 `{{ cart.count }}` is unwrapped; anywhere else in that template a ref is asked for its value, `v-if="cart.count.value"`.
 Only a class made by `Reactive()` knows a value returned through `cached()`; everywhere else it is `@cached`.
+It is returned at once, `return cached(value)`, and never held on to first.
 
 ## State by key
 

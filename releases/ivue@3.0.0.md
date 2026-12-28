@@ -127,6 +127,6 @@ Chromium 149, medians of nine rounds, the two versions in turns. Making an
 object takes as long as before. Making a class takes about 0.2 microseconds
 longer, once for each class.
 
-The `ivue` entry is 1,017 bytes gzipped, with `@cached` in it. It was 1,087.
+The `ivue` entry is 1,020 bytes gzipped, with `@cached` in it. It was 1,087.
 The build refuses more than 1,024. Every line and branch of the library is
 tested.

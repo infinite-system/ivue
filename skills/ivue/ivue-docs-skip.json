@@ -12,27 +12,32 @@
   {
     "path": "examples/playground/src/ivue.ts",
     "check": "declarations_use_full_descriptive_names",
-    "reason": "vendored copy of the engine (lib/Reactive.ts, synced by sync:examples) \u2014 the engine keeps its own conventions"
+    "reason": "vendored copy of the engine (lib/Reactive.ts, synced by sync:examples) — the engine keeps its own conventions"
   },
   {
     "path": "examples/playground/src/props.ts",
     "check": "declarations_use_full_descriptive_names",
-    "reason": "vendored copy of the props helpers (lib/props.ts, synced by sync:examples) \u2014 lib keeps its own conventions"
+    "reason": "vendored copy of the props helpers (lib/props.ts, synced by sync:examples) — lib keeps its own conventions"
+  },
+  {
+    "path": "examples/playground/src/cached.ts",
+    "check": "a_public_class_publishes_its_namespace_manifest",
+    "reason": "vendored copy of the props helpers (lib/cached.ts, synced by sync:examples) — lib keeps its own conventions"
   },
   {
     "path": "examples/playground/src/lenis/Emitter.ts",
     "check": "declarations_use_full_descriptive_names",
-    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) \u2014 not teaching code"
+    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) — not teaching code"
   },
   {
     "path": "examples/playground/src/lenis/Lenis.ts",
     "check": "declarations_use_full_descriptive_names",
-    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) \u2014 not teaching code"
+    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) — not teaching code"
   },
   {
     "path": "examples/playground/src/lenis/LenisUtils.ts",
     "check": "declarations_use_full_descriptive_names",
-    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) \u2014 not teaching code"
+    "reason": "vendored third-party (the Lenis smooth-scroll library, ported as-is) — not teaching code"
   },
   {
     "path": "docs_v2/.vitepress/theme/components/grid/GridBenchmark.vue",

@@ -200,3 +200,16 @@ it('is cleared for a child class nobody gave to Reactive() as well', () => {
   page.$stopEffects();
   expect(page.project).not.toBe(before);
 });
+it('is cleared though a prototype was put above the class since', () => {
+  class $Low {
+    @cached get kept(): object {
+      return {};
+    }
+  }
+  class Late {}
+  const low = new (Reactive($Low))();
+  const before = low.kept;
+  Object.setPrototypeOf($Low.prototype, Late.prototype);
+  low.$stopEffects();
+  expect(low.kept).not.toBe(before);
+});

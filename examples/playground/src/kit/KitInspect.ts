@@ -186,14 +186,14 @@ class $KitInspect {
     return named.__name ?? named.name ?? 'component';
   }
 
-  /** The raw class's name. The subclass `derive` writes has none of its own, only that of the
-   *  constant it stands in, so the walk steps over it until a named class stands. A minified build
+  /** The raw class's name. The subclass `derive` writes is called `Derived` whatever it derives,
+   *  so the walk steps over it until a named class stands. A minified build
    *  prints whatever survived, which is why the chain is data. */
   protected static className(namespace: Kit.Namespace | undefined): string {
     if (!namespace) return '-';
     const chain = this.layers(namespace);
     let raw: Kit.NamespaceClass | null = chain[0].$Class as Kit.NamespaceClass;
-    while (raw && ['', '$Class'].includes(raw.name)) raw = Object.getPrototypeOf(raw);
+    while (raw && ['', 'Derived'].includes(raw.name)) raw = Object.getPrototypeOf(raw);
     const base = raw?.name || 'class';
     return chain.length > 1 ? `${base} + ${chain.length - 1} layer(s)` : base;
   }
