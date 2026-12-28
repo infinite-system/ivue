@@ -9,6 +9,7 @@ import {
   shallowReactive,
   shallowRef,
   watchEffect,
+  type Ref,
 } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { Reactive } from '../Reactive';
@@ -175,4 +176,13 @@ describe('a read through reactive() of what is there already', () => {
     expect(followed.filter((key) => typeof key === 'symbol')).toEqual([]);
     expect(followed).toHaveLength(3);
   });
+});
+
+it('a ref that holds a ref loses one layer, and never two, through an object made of a reactive()', () => {
+  const box = new Box();
+  const made = Object.create(reactive(box)) as { holder: Ref<number> };
+  const first = made.holder;
+  expect(isRef(first)).toBe(true);
+  expect(made.holder).toBe(first);
+  expect(made.holder.value).toBe(5);
 });

@@ -126,7 +126,9 @@ function convertToLazyRef(
     // The way nearly every read goes: `this` is the instance itself, and the
     // cell is there. A Vue proxy is told apart first, since a lookup through it
     // is tracked, and hands a Ref out unwrapped.
-    if (this.__v_raw === undefined) {
+    // An object made of a proxy (Object.create) says nothing of it; that it is
+    // not the instance the cells were stored on, it can't hide.
+    if (this.__v_raw === undefined && this[RAW] === this) {
       const cell = this[superKey];
       if (cell !== undefined && cell !== null && cell.__v_isRef === true)
         return cell;
