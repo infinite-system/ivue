@@ -12,9 +12,8 @@ Three lines carry everything else:
 - **What follows from state is a plain getter.** It costs nothing and is reactive by what it reads.
 - **The namespace is the seam.** Others read `X.Class` late, so it can be replaced; children extend `X.$Class`.
 
-`ivue` must be a dependency (or a local module that re-exports it; never both). Code with no Vue, a server's, takes `cached` from
-`ivue/cached`. In a page with no build a getter returns `cached(value)`, as it returns `ref(0)`. The reasons and
-measurements behind each rule are on https://ivue.dev/guide/standard.
+`ivue` must be a dependency (or a local module that re-exports it; never both). The reasons and measurements
+behind each rule are on https://ivue.dev/guide/standard.
 
 ## The class: copy this shape
 
@@ -302,6 +301,50 @@ constructor, since a first read from a click comes too late: `constructor() { vo
 
 Never a store in a field (`app = useApp()` runs too early), nor handed down as a prop. Props are for what differs
 between instances. A store outlives components, so it watches by `this.$watch`.
+
+## On a server, and in a page with no build
+
+**A server, or code it shares with the app,** writes the same class and namespace, with `Class = $Class` and no
+`Reactive()`. It has no Vue, so it takes `cached` from `ivue/extras`; the app takes it from `ivue`.
+
+```ts
+import { cached } from 'ivue/extras';
+
+class $Rates {
+  static readonly BASE: number = 1.25;
+  @cached static get TABLE() {
+    return [1, 2, 3].map((step) => step * this.BASE);
+  }
+}
+export namespace Rates {
+  export const $Class = $Rates;
+  export let Class = $Class;
+}
+```
+
+**A page with no build** loads `dist/index.umd.js` after Vue, as `ivue`. A browser reads no `@`, so a getter returns its
+value through `cached()`, as it returns a `ref()`; a class's own constants are static fields.
+
+```html
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/ivue/dist/index.umd.js"></script>
+<div id="app"><button @click="cart.add">{{ cart.count }} in {{ cart.shop.name }}</button></div>
+<script>
+  const { Reactive, cached } = ivue;
+
+  class $Cart {
+    static CURRENCIES = ['EUR', 'NOK'];
+    get count() { return Vue.ref(0); }
+    get shop() { return cached({ name: 'Oslo' }); }
+    add() { this.count.value++; }
+  }
+  const Cart = Reactive($Cart);
+
+  Vue.createApp({ setup: () => ({ cart: new Cart() }) }).mount('#app');
+</script>
+```
+
+Only a class made by `Reactive()` knows a value returned through `cached()`; everywhere else it is `@cached`.
 
 ## State by key
 
