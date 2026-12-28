@@ -26,6 +26,69 @@ class $Box {
 }
 const Box = Reactive($Box);
 
+class $Counter {
+  get count() {
+    return ref(0);
+  }
+  add(by = 1) {
+    this.count.value += by;
+    return this;
+  }
+  name() {
+    return 'counter';
+  }
+}
+const Counter = Reactive($Counter);
+
+class $Loud extends Counter {
+  override name() {
+    return `loud ${super.name()}`;
+  }
+}
+const Loud = Reactive($Loud);
+
+describe('a method that is bound already', () => {
+  it('is the same function at every read, and works taken off its instance', () => {
+    const counter = new Counter();
+    const { add } = counter;
+    expect(counter.add).toBe(add);
+    add();
+    add(2);
+    expect(counter.count.value).toBe(3);
+  });
+
+  it('is the instance’s own through every kind of proxy, whoever asks first', () => {
+    for (const wrap of [reactive, shallowReactive, readonly]) {
+      const counter = new Counter();
+      const byProxy = (wrap(counter) as unknown as typeof counter).add;
+      expect(counter.add).toBe(byProxy);
+      expect((wrap(counter) as unknown as typeof counter).add).toBe(byProxy);
+      byProxy(4);
+      expect(counter.count.value).toBe(4);
+    }
+  });
+
+  it('never belongs to another instance', () => {
+    const [one, other] = [new Counter(), new Counter()];
+    one.add();
+    other.add(5);
+    expect([one.count.value, other.count.value]).toEqual([1, 5]);
+    expect(one.add).not.toBe(other.add);
+  });
+
+  it('reaches its parent’s by super, at the first call and after it', () => {
+    const loud = new Loud();
+    expect([loud.name(), loud.name()]).toEqual(['loud counter', 'loud counter']);
+  });
+
+  it('that was replaced on an instance is the one replaced, there alone', () => {
+    const [mocked, other] = [new Counter(), new Counter()];
+    mocked.name();
+    mocked.name = () => 'mocked';
+    expect([mocked.name(), other.name()]).toEqual(['mocked', 'counter']);
+  });
+});
+
 describe('a ref that is there already', () => {
   it('is the same ref at every read, on the instance itself', () => {
     const box = new Box();

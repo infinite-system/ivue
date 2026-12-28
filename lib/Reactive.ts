@@ -87,6 +87,11 @@ function convertToLazyBoundMethod(
     configurable: true,
     enumerable: false,
     get(this: any) {
+      // Bound already: a Vue proxy hands a function out as it is, so one
+      // lookup answers whoever asks.
+      const bound = this[superKey];
+      if (typeof bound === 'function') return bound;
+
       const raw = resolveRaw(this);
       return raw[superKey] ?? (raw[superKey] = originalFn.bind(raw));
     },
