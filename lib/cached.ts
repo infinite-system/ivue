@@ -1,0 +1,65 @@
+/**
+ * A static getter whose result is stored: worked out at the first read, and
+ * handed out at every read after it, one for each class that reads it.
+ *
+ *   class $Fields {
+ *     @cached static get NAMES() {
+ *       return ['first_name', ...this.OWN];
+ *     }
+ *   }
+ *   class $ContactFields extends $Fields {
+ *     @cached static override get NAMES() {
+ *       return [...super.NAMES, 'email'];
+ *     }
+ *   }
+ *
+ * A class that extends another has a result of its own, worked out through its
+ * own overrides, and `super` reaches the parent's getter: the result is stored
+ * under a symbol of the accessor, never under its name.
+ *
+ * It never refreshes. A value that has to change is state, and belongs in a ref.
+ *
+ * It takes both forms of decorators: the standard one, and the older one a
+ * compiler uses under `experimentalDecorators`.
+ */
+export function cached<Value>(
+  getter: () => Value,
+  context: ClassGetterDecoratorContext,
+): () => Value;
+export function cached(
+  target: object,
+  key: string | symbol,
+  descriptor: PropertyDescriptor,
+): PropertyDescriptor;
+export function cached(
+  getterOrTarget: object,
+  contextOrKey: ClassGetterDecoratorContext | string | symbol,
+  descriptor?: PropertyDescriptor,
+): unknown {
+  const compute = (descriptor ? descriptor.get : getterOrTarget) as (
+    this: object,
+  ) => unknown;
+  const name = descriptor
+    ? contextOrKey
+    : (contextOrKey as ClassGetterDecoratorContext).name;
+  const storedUnder = Symbol(`ivue.cached.${String(name)}`);
+
+  function read(this: object): unknown {
+    const stored = (this as Record<symbol, Stored | undefined>)[storedUnder];
+    // One found through the prototype chain is a parent's, not this class's own
+    if (stored?.owner === this) return stored.value;
+    const value = compute.call(this);
+    Object.defineProperty(this, storedUnder, {
+      configurable: true,
+      value: { owner: this, value },
+    });
+    return value;
+  }
+
+  return descriptor ? { ...descriptor, get: read } : read;
+}
+
+interface Stored {
+  owner: object;
+  value: unknown;
+}
