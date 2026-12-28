@@ -287,9 +287,11 @@ class $Session {
   constructor() {
     this.startWatchers();
   }
+
   startWatchers() {
     this.$watch(() => this.user.value, (user) => this.onUser(user));
   }
+
   dispose() {
     this.disconnect();
     this.$stopEffects(); // the watchers end, and the refs begin anew at the next read
@@ -375,6 +377,7 @@ value through `cached()`, as it returns a `ref()`; a class's own constants are s
 </script>
 ```
 
+`{{ cart.count }}` is unwrapped; anywhere else in that template a ref is asked for its value, `v-if="cart.count.value"`.
 Only a class made by `Reactive()` knows a value returned through `cached()`; everywhere else it is `@cached`.
 
 ## State by key
