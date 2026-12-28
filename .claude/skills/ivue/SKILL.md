@@ -355,7 +355,7 @@ export namespace Rates {
 }
 ```
 
-**A page with no build** loads `dist/index.umd.js` after Vue, as `ivue`. A browser reads no `@`, so a getter returns its
+**A page with no build** loads `dist/index.umd.js` after Vue, as `ivue`, the extras on it too. A browser reads no `@`, so a getter returns its
 value through `cached()`, as it returns a `ref()`; a class's own constants are static fields.
 
 ```html

@@ -39,13 +39,13 @@ export default defineConfig({
     minify: 'esbuild',
     cssCodeSplit: true,
     lib: {
-      // scripts/build-lib.mjs builds each entry independently. The shared
+      // scripts/build-lib.mjs builds each entry independently, and says its
+      // formats (a list here would be added to them). The shared
       // copier stays inline, and extras needs neither a core chunk nor Vue.
       entry: './lib/index.ts',
-      formats: ['es', 'cjs'],
       name: pkg.name,
       fileName: (format, entryName) =>
-        ({ es: `${entryName}.es.js`, umd: `${entryName}.umd.js` })[
+        ({ es: `${entryName}.es.js`, umd: 'index.umd.js' })[
           format as string
         ] ?? `${entryName}.cjs`,
     },

@@ -138,7 +138,7 @@ The page below imports the same `Counter` class shown above:
 ## A page with no build
 
 ivue also works from a plain script tag. Load `index.umd.js` after Vue, and the
-page has a global `ivue`:
+page has a global `ivue`, with everything of `ivue/extras` on it too:
 
 ```html
 <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>

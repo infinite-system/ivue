@@ -3,23 +3,23 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 // Independent bundles: no shared JS chunk, and Vue in the engine alone.
-// The engine is a plain script as well (`index.umd.js`), for a page with no build.
-for (const entry of ['index', 'extras']) {
+// All of it is a plain script as well (`index.umd.js`), for a page with no build.
+for (const entry of ['index', 'extras', 'umd']) {
   const result = await build({
     build: {
       emptyOutDir: entry === 'index',
       lib: {
         entry: `./lib/${entry}.ts`,
-        formats: entry === 'index' ? ['es', 'cjs', 'umd'] : ['es', 'cjs'],
+        formats: entry === 'umd' ? ['umd'] : ['es', 'cjs'],
       },
     },
   });
   for (const output of Array.isArray(result) ? result : [result]) {
     for (const chunk of output.output) {
       if (chunk.type !== 'chunk') continue;
-      const unexpectedImports = chunk.imports.filter(name => entry !== 'index' || name !== 'vue');
+      const unexpectedImports = chunk.imports.filter(name => entry === 'extras' || name !== 'vue');
       if (!chunk.isEntry || unexpectedImports.length || chunk.dynamicImports.length) {
-        throw new Error(`${entry} must be self-contained${entry === 'index' ? ' apart from Vue' : ''}`);
+        throw new Error(`${entry} must be self-contained${entry === 'extras' ? '' : ' apart from Vue'}`);
       }
     }
   }

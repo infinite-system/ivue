@@ -16,7 +16,7 @@ There are two entries:
   `nestedProps`, `clone`, `isClass`, `LazyShared`, and `cached` again for code
   that has no Vue.
 
-`dist/index.umd.js` is the `ivue` entry as a plain script, for
+`dist/index.umd.js` is both of them in one plain script, for
 [a page with no build](/guide/getting-started#a-page-with-no-build).
 
 ## `Reactive(Class)`
