@@ -470,7 +470,7 @@ the full context; this contract carries the falsifiable core.
 
 **Scope:** Every list, grid, log, transcript, directory, result set, and file view in the application.
 
-**Mechanism:** The virtual scroller and the flyweight grid are one primitive in one and two dimensions. A source is anything addressable by index: a block-indexed log, a row-indexed CSV, a statement-indexed dump, a database by keyset, a directory by entry, a stream by arrival. An adapter is a `Static()` capability class, so an agent can write one. Main holds the bytes; the renderer holds the window; memory is a function of the screen. Computing over the whole dataset is not bounded by the window, so a compute engine in main answers queries and the window shows the result.
+**Mechanism:** The virtual scroller and the flyweight grid are one primitive in one and two dimensions. A source is anything addressable by index: a block-indexed log, a row-indexed CSV, a statement-indexed dump, a database by keyset, a directory by entry, a stream by arrival. An adapter is a class of statics published by its namespace, so an agent can write one. Main holds the bytes; the renderer holds the window; memory is a function of the screen. Computing over the whole dataset is not bounded by the window, so a compute engine in main answers queries and the window shows the result.
 
 **Generates:** One interface for every data size; the transcript viewer; the CSV and SQL surfaces; adapters as the agent's way to summon machinery; DuckDB in main as the compute engine behind the window.
 

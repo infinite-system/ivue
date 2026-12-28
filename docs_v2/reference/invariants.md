@@ -35,14 +35,14 @@ disagree, the record wins and this page is corrected.
 Every heading below is a record's exact name, and each section ends with a
 link to its record. The engine implementation is
 [`lib/Reactive.ts`](https://github.com/infinite-system/ivue/blob/main/lib/Reactive.ts),
-with [`lib/Static.ts`](https://github.com/infinite-system/ivue/blob/main/lib/Static.ts) and
+with [`lib/cached.ts`](https://github.com/infinite-system/ivue/blob/main/lib/cached.ts)
+for what is worked out once and
 [`lib/LazyShared.ts`](https://github.com/infinite-system/ivue/blob/main/lib/LazyShared.ts)
-for the static side; the core and adversarial suites beside them maintain 100%
-statement, branch, function, and line coverage.
+for a store another class makes. The suites beside them hold every record.
 
 ## The mechanism
 
-The contract opens with one generator record — the mechanism the fifteen
+The contract opens with one generator record — the mechanism the fourteen
 guarantees form together:
 
 > **One prototype transform gives plain classes full reactivity.** If a class's
@@ -138,26 +138,20 @@ prototype; a class identity that differs between development and production.
 
 ### A prototype level is transformed at most once
 
-> However a transform re-reaches its own work — a repeated `Reactive()` call,
-> any number of subclasses, any load order, or `Static()` re-wrapping a
-> subclass of a class it already wrapped — each member converts once per seam,
-> and the transform's runtime residue is never mistaken for user API.
+> However `Reactive()` re-reaches its own work — a repeated call, any number of
+> subclasses, any load order — each member converts once, and what the engine
+> left on a class is never mistaken for a member of it.
 
-On the `Reactive()` side, a per-prototype `PROCESSED` marker makes the chain
+A per-prototype `PROCESSED` marker makes the chain
 walk skip anything already transformed, and the chain is walked base → child
 so ancestors settle first. The marker's value is the list of that level's
 cache symbols, which is what lets teardown remove exactly the engine's cells.
 Calling `Reactive()` again is a safe no-op; a base transformed in its own
 module is skipped when a child in another module transforms itself — which is
-what makes the per-file authoring pattern correct. On the `Static()` side the
-wrap walk skips its own bind and cache symbols, so wrapping a subclass after
-the parent has been read still binds every member to the subclass — the
-double-wrap pattern (`class $Sub extends Parent.$Class` … `Static($Sub)`) is
-safe in any read order.
+what makes the per-file authoring pattern correct.
 
 **Rules out** — double-wrapped getters; `$stopEffects` installed twice;
-diamond / shared-base layouts transforming differently by load order; a
-re-wrapped `Static` subclass whose member runs with its parent as receiver.
+diamond / shared-base layouts transforming differently by load order.
 
 [Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#a-prototype-level-is-transformed-at-most-once)
 
@@ -260,20 +254,32 @@ installed twice.
 
 [Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#teardown-stops-watchers-and-drops-only-engine-cells)
 
-### A dollar getter caches its whole result forever
+### A cached getter keeps one result per receiver
 
-> A getter whose name starts with `$` is cached _whole, forever_ on first
-> access — even when its result isn't a ref, even when it is `undefined`.
+> A getter marked `@cached` runs at its first read, and what it returned is
+> handed out at every read after it: one result for each instance, and for a
+> static getter one for each class that reads it.
 
-The `$` prefix flips a "cache whole" flag, so the result is stored and returned
-without the `isRef` check. It is the canonical "create this composable or
-service once per instance" slot — `get $mouse() { return useMouse() }` runs
-once, and later reads return the same object.
+The result is kept whatever it is, a ref or a plain object or `undefined`. It
+is stored under a symbol made for that one getter, together with its owner. A
+class that finds its parent's result through the prototype chain sees that the
+owner is another class, and works out its own through its own overrides. A
+child's `super.NAMES` reaches the parent's getter, because the two have
+different symbols.
 
-**Rules out** — a `$`-getter re-running its body on each access (a new
-composable / subscription every read).
+On an instance this is the place of a composable or a store:
+`@cached protected get mouse() { return useMouse(); }` calls `useMouse()` once.
+On a class it is the place of a constant made of other constants. A kept
+result never refreshes. `$stopEffects()` clears an instance's, together with
+its refs.
 
-[Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#a-dollar-getter-caches-its-whole-result-forever)
+A getter's name says nothing to the engine: `get $x()` is a getter like any
+other.
+
+**Rules out** — a composable called anew at each read; a class reading its
+parent's result; a value kept because of how its getter is named.
+
+[Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#a-cached-getter-keeps-one-result-per-receiver)
 
 ### One class path runs in every environment
 
@@ -319,51 +325,30 @@ module reload double-wrapping an inherited getter.
 
 ### Static returns a bound subclass and leaves the raw class untouched
 
-> `Static($X)` returns a subclass of `$X` whose visible static methods are
-> lazily bound per receiver with stable identity; `$X` itself keeps native
-> static behavior.
+> `Static($X)` returns a subclass of `$X` whose static methods are bound to the
+> class that reads them and whose static `$` getters are kept. `$X` itself is
+> left as it was.
 
-`Static()` walks the static chain and redefines each method as a getter that
-binds on first read and caches under a per-receiver symbol — never under the
-method name, so a parent-first read cannot install a parent-bound method
-where a subclass lookup would find it. The returned class is the namespace's
-`$Class` anchor: `export const $Class = Static($X); export let Class =
-Reactive($Class)`. Static capability classes get handlers that are safe to
-retain, and a `Class` slot a kernel or plugin can replace.
+`Static()` is deprecated, and this record holds the classes already published
+through it. It walks the static chain and redefines each method as a getter
+that binds at the first read, under a symbol of the class that read it. New
+classes are published as themselves, and [`@cached`](/guide/static) keeps what
+a static getter works out.
 
 **Rules out** — `Static($X) === $X`; `Sub.method` dispatching to the parent's
 body because the parent was read first; `X.Class.method !== X.Class.method`.
 
 [Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#static-returns-a-bound-subclass-and-leaves-the-raw-class-untouched)
 
-### A static dollar getter caches once per receiver
-
-> A get-only static accessor named with a `$` prefix runs once per receiver
-> class; each class in a hierarchy derives its own value through its own
-> overrides, in any read order.
-
-The result is stored as an own property of the receiver behind an
-`Object.hasOwn` guard, which never walks the prototype chain — so a parent's
-cache can never shadow a subclass. The `$` prefix promises stable identity per
-receiver, not immutability: a memo table may mutate freely. Non-`$` static
-getters stay live; accessor pairs with a setter are untouched.
-
-**Rules out** — a `$` static getter body running twice for one receiver;
-`Sub.$config` returning the parent's derivation after the parent was read
-first.
-
-[Record →](https://github.com/infinite-system/ivue/blob/main/ivue.invariants.md#a-static-dollar-getter-caches-once-per-receiver)
-
 ### A shared store lives in a LazyShared static readonly field
 
-> State shared by every receiver of a static class — a registry, a ledger, a
-> backend — is held in a `static readonly` field whose value is a `LazyShared`
-> cell; never in a `$` static getter, never in an eager initializer that
-> constructs another namespace's class.
+> State every class of a hierarchy shares — a registry, a ledger, a backend —
+> is held in a `static readonly` field whose value is a `LazyShared` cell;
+> never behind `@cached`, never in an eager initializer that constructs
+> another namespace's class.
 
-A `$` getter would fork the store per subclass (per-receiver caching is the
-feature there, and the bug here). An eager field initializer runs at module
-load and races import cycles. `LazyShared` closes the triangle: the field
+`@cached` would give each subclass a store of its own. An eager field
+initializer runs at module load and races import cycles. `LazyShared` closes the triangle: the field
 eagerly stores the cell (a thunk evaluates nothing), the thunk runs on first
 `.value` read (after every module in any cycle has loaded), and memoization
 lives inside the cell (no receiver can fork it). A thunk that reads its own
