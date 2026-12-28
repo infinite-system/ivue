@@ -128,6 +128,27 @@ export namespace Box {
 - Generic: `export let Class = Reactive($Class) as unknown as typeof $Class;` and
   `export type Instance<T extends Item> = ReactiveInstance<$Scroller<T>>;`
 
+## A plain getter, not `computed()`
+
+**A getter is already reactive.** While a template, a watcher or a `computed` runs, Vue notes every ref that is read, however
+many getters lie between. `area` reads `height.value`, so whoever draws `area` is drawn again when `height` changes.
+`computed()` adds nothing to that. It adds a **cache**, and a cache has a price:
+
+| | Plain getter | `computed()` |
+| --- | --- | --- |
+| Reactive | yes | yes |
+| Memory | none: it stands once on the class | about 300 bytes for each instance |
+| Each read | runs its body | checks whether the cache still holds, then hands it out |
+| Extended by a child | yes, with `super` | only through the method it calls |
+
+For `this.width * this.height.value` the check costs as much as the sum. So derive by getters, as many as make the code
+read well: a name for a condition is free. Take `computed()` when you can say which of these three it is for:
+
+1. **The work is expensive,** and read more often than it changes: sorting or filtering a long list.
+2. **The result often stays the same while its refs change,** and drawing again is what costs: `scrollTop` moves with every pixel,
+   `firstRow` only now and then.
+3. **Somebody needs a ref to hold:** a `v-model` with a setter, a prop or a composable that takes a ref.
+
 ## The component: copy this shape
 
 ```vue
