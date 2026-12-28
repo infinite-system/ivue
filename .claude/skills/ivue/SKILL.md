@@ -140,7 +140,7 @@ many getters lie between. `area` reads `height.value`, so whoever draws `area` i
 | Reactive | yes | yes |
 | Memory | none: it stands once on the class | about 300 bytes for each instance |
 | Each read | runs its body | checks whether the cache still holds, then hands it out |
-| Extended by a child | yes, with `super` | only through the method it calls |
+| Extended by a child | yes: `super.total + 1` | yes: `computed(() => super.total.value + 1)`, one more cache for each level |
 
 For `this.width * this.height.value` the check costs as much as the sum. So derive by getters, as many as make the code
 read well: a name for a condition is free. Take `computed()` when you can say which of these three it is for:
