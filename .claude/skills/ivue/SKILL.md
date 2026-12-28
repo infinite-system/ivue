@@ -296,7 +296,7 @@ class $AppStore {
 }
 ```
 
-What asks Vue who is being set up (`useQuasar`, `useRouter`, `useRoute`, any `inject`) must be read once in the
+What asks Vue who is being set up (`useQuasar`, `useRouter`, `useRoute`, `useSlots`, any `inject`) must be read once in the
 constructor, since a first read from a click comes too late: `constructor() { void this.quasar; }`.
 
 Never a store in a field (`app = useApp()` runs too early), nor handed down as a prop. Props are for what differs
