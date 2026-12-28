@@ -1,6 +1,10 @@
+/** Under this a `@cached` getter hands `Reactive()` what it computes, so an instance's is stored and read as a Ref cell is. */
+export const CACHED = Symbol.for('ivue.cached');
+
 /**
- * A static getter whose result is stored: worked out at the first read, and
- * handed out at every read after it, one for each class that reads it.
+ * A getter whose result is stored: worked out at the first read, and handed out
+ * at every read after it. A static one has a result for each class that reads
+ * it, one of an instance a result for each instance, until `$stopEffects()`.
  *
  *   class $Fields {
  *     @cached static get NAMES() {
@@ -13,6 +17,12 @@
  *     }
  *   }
  *
+ *   class $Page {
+ *     @cached get quasar() {
+ *       return useQuasar();
+ *     }
+ *   }
+ *
  * A class that extends another has a result of its own, worked out through its
  * own overrides, and `super` reaches the parent's getter: the result is stored
  * under a symbol of the accessor, never under its name.
@@ -20,7 +30,12 @@
  * It never refreshes. A value that has to change is state, and belongs in a ref.
  *
  * It takes both forms of decorators: the standard one, and the older one a
- * compiler uses under `experimentalDecorators`.
+ * compiler uses under `experimentalDecorators`. In a page with no build step,
+ * where a browser reads no `@`, it is called with what holds the getter and its
+ * name, before `Reactive()`:
+ *
+ *   cached($Fields, 'NAMES');
+ *   cached($Page.prototype, 'quasar');
  */
 export function cached<Value>(
   getter: () => Value,
@@ -31,18 +46,29 @@ export function cached(
   key: string | symbol,
   descriptor: PropertyDescriptor,
 ): PropertyDescriptor;
+export function cached(target: object, key: string | symbol): void;
 export function cached(
   getterOrTarget: object,
   contextOrKey: ClassGetterDecoratorContext | string | symbol,
   descriptor?: PropertyDescriptor,
 ): unknown {
+  if (!descriptor && typeof contextOrKey !== 'object') {
+    const own = Object.getOwnPropertyDescriptor(getterOrTarget, contextOrKey)!;
+    Object.defineProperty(
+      getterOrTarget,
+      contextOrKey,
+      cached(getterOrTarget, contextOrKey, own),
+    );
+    return;
+  }
+
   const compute = (descriptor ? descriptor.get : getterOrTarget) as (
     this: object,
   ) => unknown;
   const name = descriptor
     ? contextOrKey
     : (contextOrKey as ClassGetterDecoratorContext).name;
-  const storedUnder = Symbol(`ivue.cached.${String(name)}`);
+  const storedUnder = Symbol(String(name));
 
   function read(this: object): unknown {
     const stored = (this as Record<symbol, Stored | undefined>)[storedUnder];
@@ -55,6 +81,8 @@ export function cached(
     });
     return value;
   }
+
+  (read as unknown as Record<symbol, unknown>)[CACHED] = compute;
 
   return descriptor ? { ...descriptor, get: read } : read;
 }

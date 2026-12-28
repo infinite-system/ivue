@@ -39,3 +39,56 @@ it('is worked out anew after $stopEffects()', () => {
   page.$stopEffects();
   expect(page.project).not.toBe(before);
 });
+it('stores what is no object, null and undefined among it', () => {
+  let asked = 0;
+  class $Of {
+    constructor(readonly value: unknown) {}
+    @cached get got(): unknown {
+      asked += 1;
+      return this.value;
+    }
+  }
+  const Of = Reactive($Of);
+  for (const value of [0, '', false, null, undefined, 7]) {
+    const one = new Of(value);
+    asked = 0;
+    expect([one.got, one.got, one.got]).toEqual([value, value, value]);
+    expect(asked).toBe(1);
+  }
+});
+it('is stored in a class that is not reactive too', () => {
+  class Plain {
+    @cached get list(): number[] {
+      return [1];
+    }
+  }
+  const [one, other] = [new Plain(), new Plain()];
+  expect(one.list).toBe(one.list);
+  expect(one.list).not.toBe(other.list);
+});
+it('is asked for by a call where nothing compiles the @', () => {
+  class $Fields {
+    static get NAMES() {
+      return ['first_name'];
+    }
+    get quasar() {
+      return {};
+    }
+  }
+  cached($Fields, 'NAMES');
+  cached($Fields.prototype, 'quasar');
+  const Fields = Reactive($Fields);
+  expect(Fields.NAMES).toBe(Fields.NAMES);
+  const [one, other] = [new Fields(), new Fields()];
+  expect(one.quasar).toBe(one.quasar);
+  expect(one.quasar).not.toBe(other.quasar);
+});
+it('is the only way: a name that begins with $ is a getter like any other', () => {
+  class $Old {
+    get $service() {
+      return {};
+    }
+  }
+  const one = new (Reactive($Old))();
+  expect(one.$service).not.toBe(one.$service);
+});
